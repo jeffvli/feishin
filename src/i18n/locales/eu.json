@@ -387,7 +387,9 @@
         "invalidJson": "JSON baliogabea",
         "playbackPausedDueToError": "Erreprodukzioa eten egin da errore baten ondorioz",
         "serverLockSingleServer": "Zerbitzaria blokeatuta dagoenean, zerbitzari bakarra onartzen da",
-        "settingsSyncError": "Desadostasunak aurkitu dira errendatzailearen ezarpenen eta prozesu nagusiaren artean. berrabiarazi aplikazioa aldaketak aplikatzeko"
+        "settingsSyncError": "Desadostasunak aurkitu dira errendatzailearen ezarpenen eta prozesu nagusiaren artean. berrabiarazi aplikazioa aldaketak aplikatzeko",
+        "jellyfinQuickConnectNotActive": "Konexio azkarra ez dago aktibo zerbitzari honetan",
+        "jellyfinQuickConnectDeactivated": "Konexio azkarreko eskaera iraungi da"
     },
     "filter": {
         "disc": "Diskoa",
@@ -520,7 +522,7 @@
         "albumBackground": "Albumaren atzeko planoaren irudia",
         "albumBackground_description": "Albumaren azala artea duten album orrietarako atzeko plano irudi bat gehitzen du",
         "albumBackgroundBlur": "Albumaren atzeko planoaren irudiaren lausotze tamaina",
-        "discordLinkType_description": "{{lastfm}} edo {{musicbrainz}}-(e)rako kanpoko estekak gehitzen ditu abesti eta artista eremuetan {{discord}} jarduera-egoeran. {{musicbrainz}} da zehatzena, baina etiketak behar ditu eta ez ditu artistaren estekak ematen, {{lastfm}}-k beti esteka bat eman beharko lukeen bitartean. ez du sareko eskaera gehigarririk egiten",
+        "discordLinkType_description": "{{lastfm}} edo {{musicbrainz}} estekak gehitzen ditu {{discord}} jarduera-egoerari. {{musicbrainz}} da zehatzena, baina etiketak behar ditu eta ez ditu artistaren estekak ematen, {{lastfm}}-k beti esteka bat eman beharko lukeen bitartean. ez du sareko eskaera gehigarririk egiten",
         "playButtonBehavior_optionAddNext": "$t(player.addNext)",
         "scrobble": "Scrobble",
         "sidePlayQueueStyle_optionAttached": "Erantsita",
@@ -778,7 +780,14 @@
         "sidebarPlaylistMode_description": "Nola bistaratzen den erreprodukzio-zerrenda bakoitza alboko barrako zerrendan",
         "equalizerPreset": "Aurrezarpena",
         "equalizerPresetGroupBuiltIn": "Barneratua",
-        "hotkey_playbackNextAlbum": "Hurrengo albuma"
+        "hotkey_playbackNextAlbum": "Hurrengo albuma",
+        "audioDeviceDefault": "Sistemaren lehenetsia",
+        "automaticUpdates": "Eguneratze automatikoak",
+        "automaticUpdates_description": "Bilatu eta instalatu eguneraketak automatikoki",
+        "enableFurigana_description": "Erakutsi ahoskera gidak (furigana) japoniar kanji letren gainean",
+        "enableFurigana": "Gaitu furigana sorrera",
+        "enableRomaji_description": "Erakutsi romaji ahoskera lerro bat japonierazko letren azpian",
+        "enableRomaji": "Gaitu romaji sorrera"
     },
     "form": {
         "addServer": {
@@ -798,7 +807,18 @@
             "input_remoteUrl": "URL publikoa",
             "input_preferRemoteUrl": "URL publikoa nahiago izan",
             "input_remoteUrlPlaceholder": "Aukerakoa: kanpoko funtzioetarako URL publikoa",
-            "input_passwordNoSSO": "Alderantzizko proxy (SSO) autentifikazioa ez da onartzen. Erabiltzaile-izen/pasahitz autentifikazioa eta Subsonic autentifikazioa bakarrik onartzen dira"
+            "input_passwordNoSSO": "Alderantzizko proxy (SSO) autentifikazioa ez da onartzen. Erabiltzaile-izen/pasahitz autentifikazioa eta Subsonic autentifikazioa bakarrik onartzen dira",
+            "input_enableAudiobooks": "Gaitu audioliburuak",
+            "input_enableAudiobooksDescription": "Erakutsi «Liburuak» liburutegietako audioliburuen edukia",
+            "input_jellyfinQuickConnect": "Konexio azkarra",
+            "input_jellyfinQuickConnectCode": "Sartu kode hau zure Jellyfin web interfazean baimentzeko",
+            "input_jellyfinQuickConnectCodeCopied": "Kopiatu da",
+            "input_jellyfinQuickConnectCodeCopy": "Kopiatu kodea",
+            "input_jellyfinQuickConnectOpen": "Ireki Konexio Azkarra",
+            "input_jellyfinQuickConnectWaiting": "Zure Jellyfin zerbitzarian onarpenaren zain…",
+            "input_jellyfinSignInMethod": "Hasi saioa honekin",
+            "input_jellyfinSignInMethodPassword": "Pasahitza",
+            "input_jellyfinSignInMethodQuickConnect": "Konexio azkarra"
         },
         "addToPlaylist": {
             "input_playlists": "$t(entity.playlist, {\"count\": 2})",
