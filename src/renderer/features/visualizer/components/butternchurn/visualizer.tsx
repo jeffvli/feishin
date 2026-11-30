@@ -1,4 +1,5 @@
 import { createRef, useCallback, useEffect, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 
 import styles from './visualizer.module.css';
 
@@ -26,6 +27,14 @@ import { PlayerStatus, PlayerType } from '/@/shared/types/types';
 // Ignore presets that are erroring out
 const IGNORED_PRESETS = ['Flexi + Martin - astral projection'];
 
+type ButterchurnCycleFilterSettings = {
+    cycleFavoritesOnly?: boolean;
+    favoritePresets?: string[];
+    ignoredPresets?: string[];
+    includeAllPresets: boolean;
+    selectedPresets: string[];
+};
+
 type ButterchurnVisualizer = {
     connectAudio: (audioNode: AudioNode) => void;
     loadPreset: (preset: any, blendTime: number) => void;
@@ -38,6 +47,33 @@ export function getButterchurnPresetOptions(presets: Record<string, string>) {
     return Object.fromEntries(
         Object.entries(presets).filter(([preset]) => !IGNORED_PRESETS.includes(preset)),
     );
+}
+
+export function getCyclePresetList(
+    presets: Record<string, any>,
+    settings: ButterchurnCycleFilterSettings,
+): string[] {
+    const ignored = new Set(settings.ignoredPresets ?? []);
+    const favoritePool = (settings.favoritePresets ?? []).filter(
+        (name) => Boolean(presets[name]) && !ignored.has(name),
+    );
+
+    if (settings.cycleFavoritesOnly && favoritePool.length > 0) {
+        return favoritePool;
+    }
+
+    const allPresetNames = Object.keys(presets);
+    let presetList = settings.includeAllPresets
+        ? allPresetNames
+        : settings.selectedPresets.length > 0
+          ? settings.selectedPresets.filter((name) => Boolean(presets[name]))
+          : allPresetNames;
+
+    if (ignored.size > 0) {
+        presetList = presetList.filter((name) => !ignored.has(name));
+    }
+
+    return presetList;
 }
 
 // Merges every non-image preset bundle shipped in butterchurn-presets (base, extra,
@@ -351,21 +387,13 @@ const VisualizerInner = () => {
         const presets = butterchurnPresetsRef.current;
 
         if (!presets) return;
-        const allPresetNames = Object.keys(presets);
-
-        // Get the list of presets to cycle through
-        let presetList = butterchurnSettings.includeAllPresets
-            ? allPresetNames
-            : butterchurnSettings.selectedPresets.length > 0
-              ? butterchurnSettings.selectedPresets.filter((name) => presets[name])
-              : allPresetNames;
-
-        // Filter out ignored presets
-        if (butterchurnSettings.ignoredPresets && butterchurnSettings.ignoredPresets.length > 0) {
-            presetList = presetList.filter(
-                (name) => !butterchurnSettings.ignoredPresets.includes(name),
-            );
-        }
+        const presetList = getCyclePresetList(presets, {
+            cycleFavoritesOnly: butterchurnSettings.cycleFavoritesOnly,
+            favoritePresets: butterchurnSettings.favoritePresets,
+            ignoredPresets: butterchurnSettings.ignoredPresets,
+            includeAllPresets: butterchurnSettings.includeAllPresets,
+            selectedPresets: butterchurnSettings.selectedPresets,
+        });
 
         if (presetList.length === 0) return;
 
@@ -438,7 +466,9 @@ const VisualizerInner = () => {
     }, [
         isVisualizerReady,
         butterchurnSettings.cyclePresets,
+        butterchurnSettings.cycleFavoritesOnly,
         butterchurnSettings.cycleTime,
+        butterchurnSettings.favoritePresets,
         butterchurnSettings.includeAllPresets,
         butterchurnSettings.selectedPresets,
         butterchurnSettings.ignoredPresets,
@@ -545,10 +575,12 @@ const CurrentPresetDisplay = () => {
 };
 
 export const Visualizer = () => {
+    const { t } = useTranslation();
     const { expanded, visualizerExpanded, visualizerReturnToPlayer } = useFullScreenPlayerStore();
     const { setStore } = useFullScreenPlayerStoreActions();
     const { setSettings } = useSettingsStoreActions();
     const butterchurnSettings = useButterchurnSettings();
+    const currentPreset = useSettingsStore((store) => store.visualizer.butterchurn.currentPreset);
     const [presetsLoaded, setPresetsLoaded] = useState(false);
     const butterchurnPresetsRef = useRef<any>(null);
 
@@ -577,27 +609,40 @@ export const Visualizer = () => {
     const getPresetList = useCallback(() => {
         const presets = butterchurnPresetsRef.current;
         if (!presets) return [];
-
-        const allPresetNames = Object.keys(presets);
-
-        let presetList = butterchurnSettings.includeAllPresets
-            ? allPresetNames
-            : butterchurnSettings.selectedPresets.length > 0
-              ? butterchurnSettings.selectedPresets.filter((name) => presets[name])
-              : allPresetNames;
-
-        if (butterchurnSettings.ignoredPresets && butterchurnSettings.ignoredPresets.length > 0) {
-            presetList = presetList.filter(
-                (name) => !butterchurnSettings.ignoredPresets.includes(name),
-            );
-        }
-
-        return presetList;
+        return getCyclePresetList(presets, {
+            cycleFavoritesOnly: butterchurnSettings.cycleFavoritesOnly,
+            favoritePresets: butterchurnSettings.favoritePresets,
+            ignoredPresets: butterchurnSettings.ignoredPresets,
+            includeAllPresets: butterchurnSettings.includeAllPresets,
+            selectedPresets: butterchurnSettings.selectedPresets,
+        });
     }, [
+        butterchurnSettings.cycleFavoritesOnly,
+        butterchurnSettings.favoritePresets,
         butterchurnSettings.includeAllPresets,
         butterchurnSettings.selectedPresets,
         butterchurnSettings.ignoredPresets,
     ]);
+
+    const isCurrentPresetFavorite =
+        Boolean(currentPreset) &&
+        (butterchurnSettings.favoritePresets ?? []).includes(currentPreset!);
+
+    const handleToggleFavoritePreset = () => {
+        if (!currentPreset) return;
+        const currentFavorites = butterchurnSettings.favoritePresets ?? [];
+        const updatedFavorites = currentFavorites.includes(currentPreset)
+            ? currentFavorites.filter((name) => name !== currentPreset)
+            : [...currentFavorites, currentPreset];
+
+        setSettings({
+            visualizer: {
+                butterchurn: {
+                    favoritePresets: updatedFavorites,
+                },
+            },
+        });
+    };
 
     const handleToggleFullscreen = () => {
         if (visualizerExpanded) {
@@ -686,6 +731,22 @@ export const Visualizer = () => {
                 right="var(--theme-spacing-sm)"
                 top="var(--theme-spacing-sm)"
             >
+                <ActionIcon
+                    disabled={!currentPreset}
+                    icon="star"
+                    iconProps={{
+                        color: isCurrentPresetFavorite ? 'warn' : undefined,
+                        fill: isCurrentPresetFavorite ? 'warn' : undefined,
+                        size: 'lg',
+                    }}
+                    onClick={handleToggleFavoritePreset}
+                    tooltip={{
+                        label: isCurrentPresetFavorite
+                            ? t('visualizer.unfavoritePreset')
+                            : t('visualizer.favoritePreset'),
+                    }}
+                    variant="subtle"
+                />
                 <ActionIcon
                     icon={visualizerExpanded ? 'shrink' : 'expand'}
                     iconProps={{ size: 'lg' }}
