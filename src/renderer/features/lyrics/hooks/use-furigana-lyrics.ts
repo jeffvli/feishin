@@ -110,7 +110,13 @@ export const useRomajiLyrics = (lyrics: LyricsResponse | null | undefined, enabl
     return useQuery({
         enabled: enabled && !!lyrics,
         queryFn: async () => {
-            if (!lyrics || !enabled || !lyricsContainKana(lyrics)) return lyrics;
+            if (!lyrics || !enabled) return lyrics;
+
+            // Non-Japanese lyrics have always produced an empty romaji result.
+            // Returning the original lyrics here would render every line twice.
+            if (!lyricsContainKana(lyrics)) {
+                return typeof lyrics === 'string' ? '' : [];
+            }
 
             if (typeof lyrics === 'string') {
                 return await lyricsApi.convertRomaji(lyrics);
