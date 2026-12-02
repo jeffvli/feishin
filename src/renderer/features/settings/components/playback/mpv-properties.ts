@@ -1,5 +1,8 @@
 import type { SettingsState } from '/@/renderer/store/settings.store';
 
+export const isReplayGainClipPrevented = (value: unknown) =>
+    typeof value === 'boolean' ? value : value === 'yes';
+
 export const getMpvSetting = (
     key: keyof SettingsState['playback']['mpvProperties'],
     value: any,
@@ -12,7 +15,7 @@ export const getMpvSetting = (
         case 'gaplessAudio':
             return { 'gapless-audio': value || 'weak' };
         case 'replayGainClip':
-            return { 'replaygain-clip': value || 'no' };
+            return { 'replaygain-clip': isReplayGainClipPrevented(value) ? 'no' : 'yes' };
         case 'replayGainFallbackDB':
             return { 'replaygain-fallback': value };
         case 'replayGainMode':
@@ -31,7 +34,7 @@ export const getMpvProperties = (settings: SettingsState['playback']['mpvPropert
             settings.audioSampleRateHz === 0 ? undefined : settings.audioSampleRateHz,
         'gapless-audio': settings.gaplessAudio || 'weak',
         replaygain: settings.replayGainMode || 'no',
-        'replaygain-clip': settings.replayGainClip || 'no',
+        'replaygain-clip': isReplayGainClipPrevented(settings.replayGainClip) ? 'no' : 'yes',
         'replaygain-fallback': settings.replayGainFallbackDB,
         'replaygain-preamp': settings.replayGainPreampDB || 0,
     };
