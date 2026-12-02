@@ -7,6 +7,7 @@ import {
     SettingsSection,
 } from '/@/renderer/features/settings/components/settings-section';
 import {
+    DiscordCoverArtProvider,
     DiscordDisplayType,
     DiscordLinkType,
     useDiscordSettings,
@@ -236,6 +237,30 @@ export const DiscordSettings = memo(() => {
         },
         {
             control: (
+                <Select
+                    aria-label={t('setting.discordCoverArtProvider')}
+                    clearable={false}
+                    data={[
+                        { label: 'Cover Art Archive', value: 'cover_art_archive' },
+                        { label: 'Last.fm', value: 'last_fm' },
+                        { label: t('common.none'), value: 'none' },
+                    ]}
+                    onChange={(value) => {
+                        if (value) {
+                            setSettings({
+                                discord: { coverArtProvider: value as DiscordCoverArtProvider },
+                            });
+                        }
+                    }}
+                    value={settings.coverArtProvider}
+                />
+            ),
+            description: t('setting.discordCoverArtProvider', { context: 'description' }),
+            isHidden: !isElectron(),
+            title: t('setting.discordCoverArtProvider'),
+        },
+        {
+            control: (
                 <TextInput
                     defaultValue={generalSettings.lastfmApiKey}
                     onBlur={(e) => {
@@ -251,7 +276,7 @@ export const DiscordSettings = memo(() => {
                 context: 'description',
                 lastfm: 'Last.fm',
             }),
-            isHidden: !isElectron(),
+            isHidden: !isElectron() || settings.coverArtProvider !== 'last_fm',
             title: t('setting.lastfmApiKey', {
                 lastfm: 'Last.fm',
             }),
