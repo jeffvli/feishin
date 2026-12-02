@@ -252,12 +252,57 @@ export const getMpvInstance = () => {
 };
 
 const QUIT_TIMEOUT_MS = 3000;
+const STOP_TIMEOUT_MS = 3000;
+const CLEANUP_TIMEOUT_MS = 8000;
+const SIGKILL_TIMEOUT_MS = 1000;
 
-const killMpvProcess = (mpv: MpvAPI) => {
-    const mpvProcess = (mpv as any).process || (mpv as any).mpvProcess;
+// node-mpv settles a command promise only when mpv answers over IPC, and it attaches no
+// timer of its own. A wedged mpv therefore leaves every await pending forever instead of
+// rejecting, which silently stops playback and makes the app impossible to quit.
+const withTimeout = async (action: Promise<unknown>, ms: number): Promise<boolean> => {
+    let timer: NodeJS.Timeout | undefined;
+    try {
+        return await Promise.race([
+            action.then(() => true),
+            new Promise<boolean>((resolve) => {
+                timer = setTimeout(() => resolve(false), ms);
+            }),
+        ]);
+    } finally {
+        if (timer) {
+            clearTimeout(timer);
+        }
+    }
+};
+
+const mpvProcessOf = (mpv: MpvAPI) => (mpv as any).process || (mpv as any).mpvProcess;
+
+const waitForMpvExit = (mpv: MpvAPI, ms: number): Promise<boolean> => {
+    const mpvProcess = mpvProcessOf(mpv);
+    if (!mpvProcess) {
+        return Promise.resolve(true);
+    }
+    if (mpvProcess.exitCode !== null || mpvProcess.signalCode !== null) {
+        return Promise.resolve(true);
+    }
+    return new Promise((resolve) => {
+        const timer = setTimeout(() => resolve(false), ms);
+        mpvProcess.once('exit', () => {
+            clearTimeout(timer);
+            resolve(true);
+        });
+    });
+};
+
+const killMpvProcess = async (mpv: MpvAPI) => {
+    const mpvProcess = mpvProcessOf(mpv);
     if (mpvProcess && typeof mpvProcess.kill === 'function') {
         try {
             mpvProcess.kill('SIGTERM');
+            // A wedged mpv can ignore SIGTERM, so escalate instead of leaving it behind.
+            if (!(await waitForMpvExit(mpv, SIGKILL_TIMEOUT_MS))) {
+                mpvProcess.kill('SIGKILL');
+            }
         } catch (killErr) {
             mpvLog({ action: 'Failed to kill mpv process' }, killErr as NodeMpvError);
         }
@@ -274,23 +319,16 @@ const quit = async (instance?: MpvAPI | null) => {
             // is wedged (e.g. blocked on a dead network stream after the system resumes
             // from sleep), that reply never arrives, so this must not be allowed to hang
             // forever - fall back to killing the process directly.
-            let timedOut = false;
-            await Promise.race([
-                mpv.quit(),
-                new Promise((resolve) => {
-                    setTimeout(() => {
-                        timedOut = true;
-                        resolve(undefined);
-                    }, QUIT_TIMEOUT_MS);
-                }),
-            ]);
+            await withTimeout(Promise.resolve(mpv.quit()), QUIT_TIMEOUT_MS);
 
-            if (timedOut) {
-                killMpvProcess(mpv);
+            // node-mpv's quit() returns undefined rather than a promise, so the await above
+            // proves nothing about mpv. Wait for the process itself before trusting it.
+            if (!(await waitForMpvExit(mpv, QUIT_TIMEOUT_MS))) {
+                await killMpvProcess(mpv);
             }
         } catch {
             // If quit() fails, try to kill the process directly
-            killMpvProcess(mpv);
+            await killMpvProcess(mpv);
         }
         if (!isWindows()) {
             try {
@@ -775,7 +813,7 @@ const cleanupMpv = async (force = false) => {
     if (instance) {
         try {
             if (!force) {
-                await instance.stop();
+                await withTimeout(instance.stop(), STOP_TIMEOUT_MS);
             }
             await quit(instance);
         } catch (err: any | NodeMpvError) {
@@ -815,7 +853,10 @@ app.on('before-quit', async (event) => {
             try {
                 mpvState = MpvState.IN_PROGRESS;
                 event.preventDefault();
-                await cleanupMpv();
+                // The quit is already blocked by preventDefault(), so cleanup must never
+                // be allowed to hang: that would leave the app running with no window and
+                // no way to quit it.
+                await withTimeout(cleanupMpv(), CLEANUP_TIMEOUT_MS);
             } catch (err: any | NodeMpvError) {
                 mpvLog({ action: `Failed to cleanly before-quit` }, err);
             } finally {
@@ -863,9 +904,8 @@ process.on('uncaughtException', async (error) => {
 });
 
 // Handle unhandled rejections - cleanup mpv
-process.on('unhandledRejection', async (reason) => {
+process.on('unhandledRejection', (reason) => {
+    // Do not tear down mpv here. A rejection from an unrelated subsystem (MPRIS, lyrics,
+    // discord-rpc) used to kill the player mid-playback, which looks like a silent stall.
     log.error('Unhandled rejection:', reason);
-    await cleanupMpv(true).catch(() => {
-        // Ignore cleanup errors
-    });
 });
