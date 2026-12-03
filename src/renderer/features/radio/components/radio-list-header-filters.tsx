@@ -9,7 +9,8 @@ import {
 } from '/@/renderer/features/radio/utils/radio-export';
 import { ListSortByDropdown } from '/@/renderer/features/shared/components/list-sort-by-dropdown';
 import { ListSortOrderToggleButton } from '/@/renderer/features/shared/components/list-sort-order-toggle-button';
-import { useCurrentServer, usePermissions, useServerList } from '/@/renderer/store';
+import { useCurrentServer, usePermissions } from '/@/renderer/store';
+import { logger } from '/@/renderer/utils/logger';
 import { Button } from '/@/shared/components/button/button';
 import { Divider } from '/@/shared/components/divider/divider';
 import { Flex } from '/@/shared/components/flex/flex';
@@ -23,7 +24,6 @@ export const RadioListHeaderFilters = () => {
     const { t } = useTranslation();
     const server = useCurrentServer();
     const permissions = usePermissions();
-    const serverList = useServerList();
     const [isExporting, setIsExporting] = useState(false);
 
     const handleCreateRadioStationModal = (e: MouseEvent<HTMLButtonElement>) => {
@@ -31,24 +31,27 @@ export const RadioListHeaderFilters = () => {
     };
 
     const handleExport = async () => {
+        if (!server) return;
+
         setIsExporting(true);
-        const { failedServers, file } = await exportRadioStations(Object.values(serverList));
-        setIsExporting(false);
 
-        if (failedServers.length > 0) {
-            toast.warn({
-                message: t('form.exportRadioStations.error_servers', {
-                    servers: failedServers.join(', '),
-                }),
+        try {
+            const file = await exportRadioStations(server);
+
+            if (file.stations.length === 0) {
+                toast.info({ message: t('form.exportRadioStations.empty') });
+                return;
+            }
+
+            downloadRadioStationsFile(file);
+        } catch (error) {
+            logger.error('Could not read radio stations for export', { error });
+            toast.error({
+                message: t('form.exportRadioStations.error', { server: server.name }),
             });
+        } finally {
+            setIsExporting(false);
         }
-
-        if (file.radioStations.length === 0) {
-            toast.info({ message: t('form.exportRadioStations.empty') });
-            return;
-        }
-
-        downloadRadioStationsFile(file);
     };
 
     const handleImport = () => {

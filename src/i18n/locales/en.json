@@ -414,15 +414,16 @@
         },
         "exportRadioStations": {
             "empty": "There are no radio stations to export",
-            "error_servers": "Could not read radio stations from: {{servers}}"
+            "error": "Could not read the radio stations of {{server}}"
         },
         "importRadioStations": {
+            "confirm": "This file has {{stations}} from {{source}}. They are added to {{server}}, and stations with a stream URL that already exists are skipped.",
             "description": "Choose a radio stations file exported from Feishin. The stations are added to {{server}}.",
             "empty": "This file has no radio stations",
+            "error": "Could not read the radio stations of {{server}}",
             "error_invalidFile": "This is not a valid radio stations file",
             "result": "Added {{added}} radio stations, skipped {{skipped}} that already exist",
             "result_failed": "{{failed}} could not be added.",
-            "selectSources": "Choose the servers to import from. The stations are added to {{server}}, and stations with a stream URL that already exists are skipped.",
             "submit": "Import"
         },
         "deletePlaylist": {

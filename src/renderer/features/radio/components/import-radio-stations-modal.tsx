@@ -5,12 +5,11 @@ import { useTranslation } from 'react-i18next';
 import { queryKeys } from '/@/renderer/api/query-keys';
 import {
     importRadioStations,
-    isSameServer,
     RadioStationsFile,
     RadioStationsFileSchema,
 } from '/@/renderer/features/radio/utils/radio-export';
 import { useCurrentServer } from '/@/renderer/store';
-import { Checkbox } from '/@/shared/components/checkbox/checkbox';
+import { logger } from '/@/renderer/utils/logger';
 import { DragDropZone } from '/@/shared/components/drag-drop-zone/drag-drop-zone';
 import { Group } from '/@/shared/components/group/group';
 import { closeAllModals } from '/@/shared/components/modal/modal';
@@ -34,7 +33,6 @@ export const ImportRadioStationsModal = () => {
     const queryClient = useQueryClient();
 
     const [file, setFile] = useState<null | RadioStationsFile>(null);
-    const [selected, setSelected] = useState<number[]>([]);
     const [isImporting, setIsImporting] = useState(false);
 
     const validateItem = useCallback(
@@ -45,58 +43,44 @@ export const ImportRadioStationsModal = () => {
         [t],
     );
 
-    const onItemSelected = useCallback(
-        (contents: string) => {
-            const parsed = parseFile(contents);
-            if (!parsed) return;
-
-            // Pre-select the stations exported from this server, if the file has any.
-            // Otherwise the user is moving stations between servers, so select everything.
-            const matching = parsed.radioStations.flatMap((entry, index) =>
-                server && isSameServer(entry.server, server) ? [index] : [],
-            );
-
-            setFile(parsed);
-            setSelected(
-                matching.length > 0 ? matching : parsed.radioStations.map((_, index) => index),
-            );
-        },
-        [server],
-    );
-
-    const toggle = (index: number) => {
-        setSelected((prev) =>
-            prev.includes(index) ? prev.filter((i) => i !== index) : [...prev, index],
-        );
-    };
+    const onItemSelected = useCallback((contents: string) => {
+        setFile(parseFile(contents));
+    }, []);
 
     const handleImport = async () => {
         if (!server || !file) return;
 
         setIsImporting(true);
 
-        const stations = selected.flatMap((index) => file.radioStations[index].stations);
-        const result = await importRadioStations(server, stations);
+        try {
+            const result = await importRadioStations(server, file.stations);
 
-        await queryClient.invalidateQueries({
-            exact: false,
-            queryKey: queryKeys.radio.list(server.id),
-        });
-
-        setIsImporting(false);
-        closeAllModals();
-
-        const message = t('form.importRadioStations.result', {
-            added: result.added,
-            skipped: result.skipped,
-        });
-
-        if (result.failed > 0) {
-            toast.warn({
-                message: `${message} ${t('form.importRadioStations.result_failed', { failed: result.failed })}`,
+            await queryClient.invalidateQueries({
+                exact: false,
+                queryKey: queryKeys.radio.list(server.id),
             });
-        } else {
-            toast.success({ message });
+
+            closeAllModals();
+
+            const message = t('form.importRadioStations.result', {
+                added: result.added,
+                skipped: result.skipped,
+            });
+
+            if (result.failed > 0) {
+                toast.warn({
+                    message: `${message} ${t('form.importRadioStations.result_failed', { failed: result.failed })}`,
+                });
+            } else {
+                toast.success({ message });
+            }
+        } catch (error) {
+            logger.error('Could not read radio stations for import', { error });
+            toast.error({
+                message: t('form.importRadioStations.error', { server: server.name }),
+            });
+        } finally {
+            setIsImporting(false);
         }
     };
 
@@ -115,7 +99,7 @@ export const ImportRadioStationsModal = () => {
         );
     }
 
-    if (file.radioStations.length === 0) {
+    if (file.stations.length === 0) {
         return (
             <Stack gap="md">
                 <Text>{t('form.importRadioStations.empty')}</Text>
@@ -131,29 +115,17 @@ export const ImportRadioStationsModal = () => {
     return (
         <Stack gap="md">
             <Text isMuted size="sm">
-                {t('form.importRadioStations.selectSources', { server: server?.name })}
+                {t('form.importRadioStations.confirm', {
+                    server: server?.name,
+                    source: file.server.name,
+                    stations: t('entity.radioStationWithCount', { count: file.stations.length }),
+                })}
             </Text>
-            <Stack gap="sm">
-                {file.radioStations.map((entry, index) => (
-                    <Checkbox
-                        checked={selected.includes(index)}
-                        description={`${entry.server.url} - ${t('entity.radioStationWithCount', { count: entry.stations.length })}`}
-                        key={`${entry.server.type}-${entry.server.url}-${index}`}
-                        label={`${entry.server.name} (${entry.server.type})`}
-                        onChange={() => toggle(index)}
-                    />
-                ))}
-            </Stack>
             <Group justify="flex-end">
                 <ModalButton onClick={() => closeAllModals()} variant="subtle">
                     {t('common.cancel')}
                 </ModalButton>
-                <ModalButton
-                    disabled={selected.length === 0}
-                    loading={isImporting}
-                    onClick={handleImport}
-                    variant="filled"
-                >
+                <ModalButton loading={isImporting} onClick={handleImport} variant="filled">
                     {t('form.importRadioStations.submit')}
                 </ModalButton>
             </Group>

@@ -10,28 +10,20 @@ const ExportedRadioStationSchema = z.object({
     streamUrl: z.string().min(1),
 });
 
-const ExportedRadioServerSchema = z.object({
+export const RadioStationsFileSchema = z.object({
     server: z.object({
         name: z.string(),
         type: z.nativeEnum(ServerType),
         url: z.string(),
     }),
     stations: z.array(ExportedRadioStationSchema),
-});
-
-export const RadioStationsFileSchema = z.object({
-    radioStations: z.array(ExportedRadioServerSchema),
     version: z.literal(1),
 });
 
-export type ExportedRadioServer = z.infer<typeof ExportedRadioServerSchema>;
 export type ExportedRadioStation = z.infer<typeof ExportedRadioStationSchema>;
 export type RadioStationsFile = z.infer<typeof RadioStationsFileSchema>;
 
 const normalizeUrl = (url: string) => url.trim().replace(/\/+$/, '');
-
-export const isSameServer = (exported: ExportedRadioServer['server'], server: ServerListItem) =>
-    exported.type === server.type && normalizeUrl(exported.url) === normalizeUrl(server.url);
 
 const toExportedStation = (station: InternetRadioStation): ExportedRadioStation => ({
     homepageUrl: station.homepageUrl,
@@ -41,31 +33,16 @@ const toExportedStation = (station: InternetRadioStation): ExportedRadioStation 
 
 // Stations are read through the API, so this works for servers that keep them remotely
 // (Navidrome, Subsonic) and for Jellyfin, where Feishin keeps them locally
-export const exportRadioStations = async (servers: ServerListItem[]) => {
-    const failedServers: string[] = [];
-    const radioStations: ExportedRadioServer[] = [];
+export const exportRadioStations = async (server: ServerListItem): Promise<RadioStationsFile> => {
+    const stations = await api.controller.getInternetRadioStations({
+        apiClientProps: { serverId: server.id },
+    });
 
-    for (const server of servers) {
-        try {
-            const stations = await api.controller.getInternetRadioStations({
-                apiClientProps: { serverId: server.id },
-            });
-
-            if (stations && stations.length > 0) {
-                radioStations.push({
-                    server: { name: server.name, type: server.type, url: server.url },
-                    stations: stations.map(toExportedStation),
-                });
-            }
-        } catch (error) {
-            logger.warn('Could not read radio stations for export', { error, server: server.name });
-            failedServers.push(server.name);
-        }
-    }
-
-    const file: RadioStationsFile = { radioStations, version: 1 };
-
-    return { failedServers, file };
+    return {
+        server: { name: server.name, type: server.type, url: server.url },
+        stations: (stations || []).map(toExportedStation),
+        version: 1,
+    };
 };
 
 export const downloadRadioStationsFile = (file: RadioStationsFile) => {
