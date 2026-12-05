@@ -123,7 +123,7 @@ function getLocalIpv4Addresses(): string[] {
     return addresses.length > 0 ? addresses : ['0.0.0.0'];
 }
 
-function getServiceVersion(svcType: string, serviceType: string): number | null {
+function getServiceVersion(svcType: string, serviceType: string): null | number {
     if (!svcType.startsWith(`${serviceType}:`)) return null;
 
     const version = Number(svcType.slice(serviceType.length + 1));
@@ -209,9 +209,9 @@ function parseDevice(xml: string, location: string): DlnaDevice | null {
     }
 
     return {
+        avTransportServiceType,
         controlUrl,
         eventSubUrl: eventSubUrl || undefined,
-        avTransportServiceType,
         id: udn?.[1] ?? location,
         location,
         name,

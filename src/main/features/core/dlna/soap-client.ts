@@ -8,16 +8,16 @@ const playerLog = (action: string, err?: unknown) => {
 };
 
 export interface DlnaDevice {
+    avTransportServiceType?: string;
     controlUrl: string;
     eventSubUrl?: string;
-    avTransportServiceType?: string;
-    renderingControlServiceType?: string;
     groupCoordinatorId?: string;
     groupMembers?: DlnaDevice[];
     id: string;
     isPair?: boolean;
     location: string;
     name: string;
+    renderingControlServiceType?: string;
     renderingControlUrl: string;
 }
 
@@ -41,14 +41,6 @@ function formatDuration(seconds: number): string {
 const DEFAULT_RC = 'urn:schemas-upnp-org:service:RenderingControl:1';
 const DEFAULT_AVT = 'urn:schemas-upnp-org:service:AVTransport:1';
 const DP = 'urn:schemas-upnp-org:service:DeviceProperties:1';
-
-function getRC(device: DlnaDevice): string {
-    return device.renderingControlServiceType ?? DEFAULT_RC;
-}
-
-function getAVT(device: DlnaDevice): string {
-    return device.avTransportServiceType ?? DEFAULT_AVT;
-}
 
 export async function becomeCoordinatorOfStandaloneGroup(device: DlnaDevice): Promise<void> {
     playerLog(`BecomeCoordinatorOfStandaloneGroup: ${device.name}`);
@@ -267,7 +259,12 @@ export async function pause(device: DlnaDevice): Promise<void> {
 
 export async function play(device: DlnaDevice): Promise<void> {
     playerLog('Play');
-    await soapRequest(device.controlUrl, getAVT(device), 'Play', `<InstanceID>0</InstanceID><Speed>1</Speed>`);
+    await soapRequest(
+        device.controlUrl,
+        getAVT(device),
+        'Play',
+        `<InstanceID>0</InstanceID><Speed>1</Speed>`,
+    );
 }
 
 export async function seek(device: DlnaDevice, seconds: number): Promise<void> {
@@ -420,6 +417,7 @@ function buildDIDL(metadata: TrackMetadata, url: string, mimeType: string): stri
         .replace(/\s+/g, ' ')
         .trim();
 }
+
 function escapeXml(unsafe: string): string {
     if (!unsafe) return '';
     return unsafe.replace(/[<>&'"]/g, (c) => {
@@ -438,6 +436,13 @@ function escapeXml(unsafe: string): string {
                 return c;
         }
     });
+}
+
+function getAVT(device: DlnaDevice): string {
+    return device.avTransportServiceType ?? DEFAULT_AVT;
+}
+function getRC(device: DlnaDevice): string {
+    return device.renderingControlServiceType ?? DEFAULT_RC;
 }
 
 function parseBool(xml: string, tag: string): boolean {
