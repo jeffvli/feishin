@@ -8,8 +8,8 @@ import { DlnaDevice } from './soap-client';
 import log from '/@/main/logger';
 
 const MEDIA_RENDERER_URN = 'urn:schemas-upnp-org:device:MediaRenderer:1';
-const AV_TRANSPORT_URN = 'urn:schemas-upnp-org:service:AVTransport:1';
-const RENDERING_CONTROL_URN = 'urn:schemas-upnp-org:service:RenderingControl:1';
+const AV_TRANSPORT_TYPE = 'urn:schemas-upnp-org:service:AVTransport';
+const RENDERING_CONTROL_TYPE = 'urn:schemas-upnp-org:service:RenderingControl';
 const SSDP_ADDRESS = '239.255.255.250';
 const SSDP_PORT = 1900;
 
@@ -123,6 +123,13 @@ function getLocalIpv4Addresses(): string[] {
     return addresses.length > 0 ? addresses : ['0.0.0.0'];
 }
 
+function getServiceVersion(svcType: string, serviceType: string): number | null {
+    if (!svcType.startsWith(`${serviceType}:`)) return null;
+
+    const version = Number(svcType.slice(serviceType.length + 1));
+    return Number.isInteger(version) && version >= 1 ? version : null;
+}
+
 function parseDevice(xml: string, location: string): DlnaDevice | null {
     // Simple XML parsing without external dependencies
     const udn = xml.match(/<UDN>([^<]+)<\/UDN>/);
@@ -145,8 +152,15 @@ function parseDevice(xml: string, location: string): DlnaDevice | null {
     } else {
         name = 'Unknown DLNA Device';
     }
+
     let controlUrl = '';
+    let eventSubUrl = '';
+    let avTransportServiceType = '';
+    let avTransportVersion = 0;
     let renderingControlUrl = '';
+    let renderingControlServiceType = '';
+    let renderingControlVersion = 0;
+
     // Find all service blocks
     const serviceRegex = /<service>(.*?)<\/service>/gs;
     let match: null | RegExpExecArray;
@@ -154,22 +168,54 @@ function parseDevice(xml: string, location: string): DlnaDevice | null {
         const block = match[1];
         const typeMatch = block.match(/<serviceType>([^<]+)<\/serviceType>/);
         const urlMatch = block.match(/<controlURL>([^<]+)<\/controlURL>/);
+        const eventMatch = block.match(/<eventSubURL>([^<]+)<\/eventSubURL>/);
+
         if (typeMatch && urlMatch) {
             const svcType = typeMatch[1].trim();
             const svcUrl = urlMatch[1].trim();
-            const fullUrl = svcUrl.startsWith('http')
-                ? svcUrl
-                : base + (svcUrl.startsWith('/') ? '' : '/') + svcUrl;
-            if (svcType === AV_TRANSPORT_URN) controlUrl = fullUrl;
-            if (svcType === RENDERING_CONTROL_URN) renderingControlUrl = fullUrl;
+            const fullUrl = new URL(svcUrl, `${base}/`).toString();
+
+            const avTransportServiceVersion = getServiceVersion(svcType, AV_TRANSPORT_TYPE);
+            if (
+                avTransportServiceVersion !== null &&
+                avTransportServiceVersion > avTransportVersion
+            ) {
+                avTransportVersion = avTransportServiceVersion;
+                avTransportServiceType = svcType;
+                controlUrl = fullUrl;
+                eventSubUrl = eventMatch
+                    ? new URL(eventMatch[1].trim(), `${base}/`).toString()
+                    : '';
+            }
+
+            const renderingControlServiceVersion = getServiceVersion(
+                svcType,
+                RENDERING_CONTROL_TYPE,
+            );
+            if (
+                renderingControlServiceVersion !== null &&
+                renderingControlServiceVersion > renderingControlVersion
+            ) {
+                renderingControlVersion = renderingControlServiceVersion;
+                renderingControlServiceType = svcType;
+                renderingControlUrl = fullUrl;
+            }
         }
     }
-    if (!controlUrl) return null;
+
+    if (!controlUrl) {
+        log.warn(`[DLNA] Ignoring ${location}: no AVTransport service in device description`);
+        return null;
+    }
+
     return {
         controlUrl,
+        eventSubUrl: eventSubUrl || undefined,
+        avTransportServiceType,
         id: udn?.[1] ?? location,
         location,
         name,
+        renderingControlServiceType: renderingControlServiceType || undefined,
         renderingControlUrl: renderingControlUrl || controlUrl,
     };
 }
