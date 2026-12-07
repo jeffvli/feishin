@@ -7,7 +7,7 @@ import type {
 
 import { ipcMain, type IpcMainInvokeEvent } from 'electron';
 
-import { readFilesMetadataBatch, readLocalImageFile, writeFilesTags } from './taglib-service';
+import { readFilesMetadataBatch, readLocalImageFile, writeFilesTags } from './metadata-service';
 
 const sendBatchProgress = (event: IpcMainInvokeEvent, processed: number, total: number) => {
     event.sender.send('batch-progress', { processed, total });

@@ -1,4 +1,4 @@
-import { PROPERTIES } from 'taglib-wasm';
+import { TAG_PROPERTIES } from '/@/shared/constants/tag-properties';
 
 /** Tags pinned to the top of the editor table (most frequently edited). */
 export const FIELD_PRIORITY: readonly string[] = [
@@ -21,17 +21,18 @@ export interface KnownTag {
 export type TagFieldType = 'boolean' | 'number' | 'string' | 'textarea';
 
 /**
- * Per-key type overrides and extras. Keys absent from PROPERTIES are appended as
+ * Per-key type overrides and extras. Keys absent from TAG_PROPERTIES are appended as
  * extra entries.
  */
 const TAG_CONFIG: Record<string, { type?: TagFieldType }> = {
     acoustidFingerprint: { type: 'textarea' },
-    // extras not in PROPERTIES (common MusicBrainz Picard tags)
+    // extras not in TAG_PROPERTIES (common MusicBrainz Picard tags)
     ARTISTS: {},
     artistSort: {},
     bpm: { type: 'number' },
     catalogNumber: {},
     comment: { type: 'textarea' },
+    compilation: { type: 'boolean' },
     composerSort: {},
     discNumber: {},
     lyrics: { type: 'textarea' },
@@ -56,18 +57,15 @@ const TAG_CONFIG: Record<string, { type?: TagFieldType }> = {
     trackNumber: {},
 };
 
-/** Field definitions derived from taglib-wasm's PROPERTIES plus any extras in TAG_CONFIG. */
+/** Field definitions derived from TAG_PROPERTIES plus any extras in TAG_CONFIG. */
 export const KNOWN_TAGS: KnownTag[] = [
-    ...Object.entries(PROPERTIES).map(([key, prop]) => {
-        const cfg = TAG_CONFIG[key];
-        return {
-            key,
-            tagName: prop.key,
-            type: cfg?.type ?? (prop.type as TagFieldType),
-        };
-    }),
+    ...Object.entries(TAG_PROPERTIES).map(([key, tagName]) => ({
+        key,
+        tagName,
+        type: TAG_CONFIG[key]?.type ?? ('string' as TagFieldType),
+    })),
     ...Object.entries(TAG_CONFIG)
-        .filter(([key]) => !(key in PROPERTIES))
+        .filter(([key]) => !(key in TAG_PROPERTIES))
         .map(([key, cfg]) => ({
             key,
             tagName: key,
@@ -78,8 +76,8 @@ export const KNOWN_TAGS: KnownTag[] = [
 export const KNOWN_TAG_MAP = new Map(KNOWN_TAGS.map((t) => [t.key, t]));
 
 /**
- * Resolves a raw tag name to its TagLib property key. Known tags return their
- * canonical key; unknown names are uppercased to match TagLib's wire format.
+ * Resolves a raw tag name to its editor key. Known tags return their
+ * canonical key; unknown names are uppercased, the form custom tags are addressed by.
  */
 export const resolveTagKey = (input: string): string => {
     const trimmed = input.trim();
