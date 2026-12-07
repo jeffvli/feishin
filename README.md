@@ -31,8 +31,9 @@
 
 # IMPORTANT
 
-Sites like feishin.com and feishin.net are fakes and is NOT affiliated with the Feishin project!
-See https://github.com/jeffvli/feishin/discussions/2725
+**Sites like feishin.com and feishin.net are fakes and is NOT affiliated with the Feishin project!**
+
+**See https://github.com/jeffvli/feishin/discussions/2725**
 
 Rewrite of [Sonixd](https://github.com/jeffvli/sonixd).
 
