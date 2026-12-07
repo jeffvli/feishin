@@ -33,7 +33,7 @@ Rewrite of [Sonixd](https://github.com/jeffvli/sonixd).
 
 # IMPORTANT
 
-**Sites like feishin.com and feishin.net are fakes and is NOT affiliated with the Feishin project!**
+**The ONLY OFFICIAL SITE is [THIS PAGE](https://github.com/jeffvli/feishin), ALL THE OTHERS are fakes and is NOT affiliated with the Feishin project!**
 
 **See https://github.com/jeffvli/feishin/discussions/2725**
 
