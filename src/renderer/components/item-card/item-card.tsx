@@ -7,7 +7,7 @@ import styles from './item-card.module.css';
 
 import i18n from '/@/i18n/i18n';
 import { ItemCardControls } from '/@/renderer/components/item-card/item-card-controls';
-import { ItemImage } from '/@/renderer/components/item-image/item-image';
+import { getArtistNamesString, ItemImage } from '/@/renderer/components/item-image/item-image';
 import { getDraggedItems } from '/@/renderer/components/item-list/helpers/get-dragged-items';
 import { getTitlePath } from '/@/renderer/components/item-list/helpers/get-title-path';
 import {
@@ -255,6 +255,8 @@ const ItemCardStandardImageArea = memo(function ItemCardStandardImageArea({
                 />
             ) : (
                 <ItemImage
+                    albumName={(data as { album?: string })?.album}
+                    artistName={getArtistNamesString(data as any)}
                     blurHash={(data as Album | AlbumArtist | Playlist | Song)?.blurHash}
                     className={clsx(styles.image, { [styles.isRound]: isRound })}
                     dominantColor={(data as Album | AlbumArtist | Playlist)?.dominantColor}
@@ -263,6 +265,7 @@ const ItemCardStandardImageArea = memo(function ItemCardStandardImageArea({
                     explicitStatus={'explicitStatus' in data && data ? data.explicitStatus : null}
                     fetchPriority={imageFetchPriority}
                     id={(data as { imageId?: string })?.imageId}
+                    itemName={(data as { name?: string })?.name}
                     itemType={itemType}
                     src={(data as { imageUrl?: string })?.imageUrl}
                     thumbHash={(data as Album | AlbumArtist | Playlist | Song)?.thumbHash}
@@ -394,6 +397,8 @@ const CompactItemCardImageArea = memo(function CompactItemCardImageArea({
                 />
             ) : (
                 <ItemImage
+                    albumName={(data as { album?: string })?.album}
+                    artistName={getArtistNamesString(data as any)}
                     blurHash={(data as Album | AlbumArtist | Playlist | Song)?.blurHash}
                     className={clsx(styles.image, {
                         [styles.isRound]: isRound,
@@ -403,6 +408,7 @@ const CompactItemCardImageArea = memo(function CompactItemCardImageArea({
                     explicitStatus={'explicitStatus' in data && data ? data.explicitStatus : null}
                     fetchPriority={imageFetchPriority}
                     id={data?.imageId}
+                    itemName={(data as { name?: string })?.name}
                     itemType={itemType}
                     src={(data as Album | AlbumArtist | Playlist | Song)?.imageUrl}
                     thumbHash={(data as Album | AlbumArtist | Playlist | Song)?.thumbHash}

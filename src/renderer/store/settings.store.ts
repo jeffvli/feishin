@@ -29,7 +29,12 @@ import { FontValueSchema } from '/@/renderer/types/fonts';
 import { randomString } from '/@/renderer/utils';
 import { sanitizeCss } from '/@/renderer/utils/sanitize';
 import { AppTheme } from '/@/shared/themes/app-theme-types';
-import { LibraryItem, LyricSource, SavedCollection } from '/@/shared/types/domain-types';
+import {
+    ArtistImageSource,
+    LibraryItem,
+    LyricSource,
+    SavedCollection,
+} from '/@/shared/types/domain-types';
 import {
     FontType,
     ItemListKey,
@@ -519,6 +524,7 @@ export const GeneralSettingsSchema = z.object({
     albumGroupVerticalLayout: z.boolean(),
     artistBackground: z.boolean(),
     artistBackgroundBlur: z.number(),
+    artistImageSources: z.array(z.nativeEnum(ArtistImageSource)),
     artistItems: z.array(SortableItemSchema(ArtistItemSchema)),
     artistRadioCount: z.number(),
     artistReleaseTypeItems: z.array(SortableItemSchema(ArtistReleaseTypeItemSchema)),
@@ -554,6 +560,8 @@ export const GeneralSettingsSchema = z.object({
     musicBrainz: z.boolean(),
     nativeAspectRatio: z.boolean(),
     nativeSpotify: z.boolean(),
+    onlineAlbumImages: z.boolean(),
+    onlineArtistImages: z.boolean(),
     passwordStore: z.string().optional(),
     pathReplace: z.string(),
     pathReplaceWith: z.string(),
@@ -1341,6 +1349,12 @@ const initialState: SettingsState = {
         albumGroupVerticalLayout: true,
         artistBackground: true,
         artistBackgroundBlur: 6,
+        artistImageSources: [
+            ArtistImageSource.WIKIPEDIA,
+            ArtistImageSource.JIOSAAVN,
+            ArtistImageSource.ITUNES,
+            ArtistImageSource.LAST_FM,
+        ],
         artistItems,
         artistRadioCount: 20,
         artistReleaseTypeItems,
@@ -1379,6 +1393,8 @@ const initialState: SettingsState = {
         musicBrainz: true,
         nativeAspectRatio: false,
         nativeSpotify: false,
+        onlineAlbumImages: true,
+        onlineArtistImages: true,
         passwordStore: undefined,
         pathReplace: '',
         pathReplaceWith: '',
@@ -2933,10 +2949,27 @@ export const useSettingsStore = createWithEqualityFn<SettingsSlice>()(
                     });
                 }
 
+                if (version < 35) {
+                    if (state.general.onlineAlbumImages === undefined) {
+                        state.general.onlineAlbumImages = true;
+                    }
+                    if (state.general.onlineArtistImages === undefined) {
+                        state.general.onlineArtistImages = true;
+                    }
+                    if (state.general.artistImageSources === undefined) {
+                        state.general.artistImageSources = [
+                            ArtistImageSource.WIKIPEDIA,
+                            ArtistImageSource.JIOSAAVN,
+                            ArtistImageSource.ITUNES,
+                            ArtistImageSource.LAST_FM,
+                        ];
+                    }
+                }
+
                 return persistedState;
             },
             name: 'store_settings',
-            version: 34,
+            version: 35,
         },
     ),
 );
@@ -2949,6 +2982,16 @@ export const useTableSettings = (type: ItemListKey) =>
     useSettingsStore((state) => state.lists[type as keyof typeof state.lists]);
 
 export const useGeneralSettings = () => useSettingsStore((state) => state.general, shallow);
+
+export const useOnlineArtistImageSettings = () =>
+    useSettingsStore(
+        (state) => ({
+            artistImageSources: state.general.artistImageSources,
+            onlineAlbumImages: state.general.onlineAlbumImages,
+            onlineArtistImages: state.general.onlineArtistImages,
+        }),
+        shallow,
+    );
 
 export const usePlaybackType = () => useSettingsStore((state) => state.playback.type, shallow);
 

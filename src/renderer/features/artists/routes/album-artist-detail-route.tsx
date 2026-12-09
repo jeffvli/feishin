@@ -57,6 +57,7 @@ const AlbumArtistDetailRouteContent = () => {
     const imageUrl = useItemImageUrl({
         id: detailQuery.data?.imageId || undefined,
         imageUrl: detailQuery.data?.imageUrl,
+        itemName: detailQuery.data?.name,
         itemType: LibraryItem.ALBUM_ARTIST,
         type: 'header',
     });
@@ -64,6 +65,7 @@ const AlbumArtistDetailRouteContent = () => {
     const libraryBackgroundImageUrl = useItemImageUrl({
         id: detailQuery.data?.imageId || undefined,
         imageUrl: detailQuery.data?.imageUrl,
+        itemName: detailQuery.data?.name,
         itemType: LibraryItem.ALBUM_ARTIST,
         type: 'itemCard',
     });
