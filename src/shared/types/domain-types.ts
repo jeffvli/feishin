@@ -1560,6 +1560,13 @@ export const instanceOfCancellationError = (error: any) => {
     return 'revert' in error;
 };
 
+export enum DiscordArtSource {
+    ITUNES = 'itunes',
+    JIOSAAVN = 'jiosaavn',
+    LAST_FM = 'lastfm',
+    WIKIPEDIA = 'wikipedia',
+}
+
 export enum LyricSource {
     GENIUS = 'Genius',
     LRCLIB = 'lrclib.net',
