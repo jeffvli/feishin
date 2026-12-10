@@ -1,3 +1,4 @@
+import './artist-image';
 import './autodiscover';
 import './dlna';
 import './custom-themes';

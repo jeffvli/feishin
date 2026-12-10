@@ -13,7 +13,7 @@ import {
 } from './album-group-metadata';
 import { TableItemSize } from './item-table-list';
 
-import { ItemImage } from '/@/renderer/components/item-image/item-image';
+import { getArtistNamesString, ItemImage } from '/@/renderer/components/item-image/item-image';
 import { PlayButton } from '/@/renderer/features/shared/components/play-button';
 import {
     LONG_PRESS_PLAY_BEHAVIOR,
@@ -168,11 +168,14 @@ export const AlbumGroupHeader = ({
                 style={imageContainerStyle}
             >
                 <ItemImage
+                    albumName={song?.album}
+                    artistName={getArtistNamesString(song)}
                     blurHash={song?.blurHash}
                     className={imageColumnStyles.compactImage}
                     enableDebounce
                     enableViewport={false}
                     id={song?.imageId}
+                    itemName={song?.name}
                     itemType={LibraryItem.SONG}
                     size={albumImageSize}
                     src={song?.imageUrl}

@@ -4,7 +4,10 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react
 
 import styles from './mobile-fullscreen-player.module.css';
 
-import { useItemImageUrl } from '/@/renderer/components/item-image/item-image';
+import {
+    getArtistNamesString,
+    useItemImageUrl,
+} from '/@/renderer/components/item-image/item-image';
 import {
     useIsRadioActive,
     useRadioPlayer,
@@ -98,14 +101,20 @@ export const MobileFullscreenPlayerAlbumArt = () => {
     const { nextSong } = usePlayerData();
 
     const currentImageUrl = useItemImageUrl({
+        albumName: currentSong?.album,
+        artistName: getArtistNamesString(currentSong),
         id: currentSong?.imageId || undefined,
+        itemName: currentSong?.name,
         itemType: LibraryItem.SONG,
         size: mainImageDimensions.idealSize,
         type: 'fullScreenPlayer',
     });
 
     const nextImageUrl = useItemImageUrl({
+        albumName: nextSong?.album,
+        artistName: getArtistNamesString(nextSong),
         id: nextSong?.imageId || undefined,
+        itemName: nextSong?.name,
         itemType: LibraryItem.SONG,
         size: mainImageDimensions.idealSize,
         type: 'fullScreenPlayer',
