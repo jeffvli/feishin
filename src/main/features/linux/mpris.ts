@@ -181,6 +181,8 @@ ipcMain.on(
             mprisPlayer.metadata = {
                 'mpris:artUrl': imageUrl || null,
                 'mpris:length': song.duration ? Math.round((song.duration || 0) * 1e3) : null,
+                // trackid has a restricted set of allowed characters allowed, specified in
+                // https://dbus.freedesktop.org/doc/dbus-specification.html#message-protocol-marshaling-object-path
                 'mpris:trackid': song.id
                     ? mprisPlayer.objectPath(`track/${song.id.replace(/[^A-Za-z0-9_]/g, '_')}`)
                     : '',
