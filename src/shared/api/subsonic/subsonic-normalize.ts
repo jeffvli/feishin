@@ -204,7 +204,7 @@ const normalizeSong = (
         codec: null,
         comment: null,
         compilation: null,
-        container: item.contentType.startsWith('audio/') ? item.contentType.split('/')[1] : null,
+        container: item.contentType?.startsWith('audio/') ? item.contentType.split('/')[1] : null,
         createdAt: item.created,
         date,
         discNumber: item.discNumber || 1,
