@@ -13,9 +13,11 @@ import {
     useGeneralSettings,
     useSettingsStoreActions,
 } from '/@/renderer/store';
+import { MultiSelect } from '/@/shared/components/multi-select/multi-select';
 import { Select } from '/@/shared/components/select/select';
 import { Switch } from '/@/shared/components/switch/switch';
 import { TextInput } from '/@/shared/components/text-input/text-input';
+import { DiscordArtSource } from '/@/shared/types/domain-types';
 
 export const DiscordSettings = memo(() => {
     const { t } = useTranslation();
@@ -233,6 +235,56 @@ export const DiscordSettings = memo(() => {
             title: t('setting.discordServeImage', {
                 discord: 'Discord',
             }),
+        },
+        {
+            control: (
+                <Switch
+                    checked={settings.uploadLocalImage}
+                    onChange={(e) => {
+                        setSettings({
+                            discord: {
+                                uploadLocalImage: e.currentTarget.checked,
+                            },
+                        });
+                    }}
+                />
+            ),
+            description: t('setting.discordUploadLocalImage', {
+                context: 'description',
+                discord: 'Discord',
+            }),
+            isHidden: !isElectron(),
+            title: t('setting.discordUploadLocalImage', {
+                discord: 'Discord',
+            }),
+        },
+        {
+            control: (
+                <MultiSelect
+                    aria-label={t('setting.discordArtSources')}
+                    clearable
+                    data={[
+                        { label: 'Wikipedia', value: DiscordArtSource.WIKIPEDIA },
+                        { label: 'JioSaavn', value: DiscordArtSource.JIOSAAVN },
+                        { label: 'iTunes', value: DiscordArtSource.ITUNES },
+                        { label: 'Last.fm', value: DiscordArtSource.LAST_FM },
+                    ]}
+                    onChange={(values: string[]) => {
+                        setSettings({
+                            discord: {
+                                artSources: values as DiscordArtSource[],
+                            },
+                        });
+                    }}
+                    value={settings.artSources}
+                    width={300}
+                />
+            ),
+            description: t('setting.discordArtSources', {
+                context: 'description',
+            }),
+            isHidden: !isElectron(),
+            title: t('setting.discordArtSources'),
         },
         {
             control: (
