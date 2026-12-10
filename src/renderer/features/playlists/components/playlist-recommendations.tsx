@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 
 import styles from './playlist-recommendations.module.css';
 
+import { api } from '/@/renderer/api';
 import { ItemImage } from '/@/renderer/components/item-image/item-image';
 import { usePlayer } from '/@/renderer/features/player/context/player-context';
 import { playlistsQueries } from '/@/renderer/features/playlists/api/playlists-api';
@@ -23,7 +24,13 @@ import { Text } from '/@/shared/components/text/text';
 import { toast } from '/@/shared/components/toast/toast';
 import { useDebouncedValue } from '/@/shared/hooks/use-debounced-value';
 import { useLocalStorage } from '/@/shared/hooks/use-local-storage';
-import { LibraryItem, Song } from '/@/shared/types/domain-types';
+import {
+    LibraryItem,
+    Song,
+    SongListQuery,
+    SongListSort,
+    SortOrder,
+} from '/@/shared/types/domain-types';
 import { Play } from '/@/shared/types/types';
 
 const VISIBLE_COUNT = 10;
@@ -62,6 +69,8 @@ export const PlaylistRecommendations = ({ playlistId, serverId }: PlaylistRecomm
         [songsQuery.data],
     );
     const playlistIdsRef = useRef(playlistIds);
+    const playlistSongsRef = useRef<Song[]>([]);
+    playlistSongsRef.current = songsQuery.data?.items ?? [];
     playlistIdsRef.current = new Set([...addedIds.current, ...playlistIds]);
 
     const [visible, setVisible] = useState<Song[]>([]);
@@ -92,7 +101,7 @@ export const PlaylistRecommendations = ({ playlistId, serverId }: PlaylistRecomm
                 ),
             );
 
-            const lists = results.flatMap((result) => {
+            const lists: Song[][] = results.flatMap((result) => {
                 if (result.status === 'fulfilled') return [result.value ?? []];
                 logger.warn('Playlist recommendations: similar songs failed', {
                     reason: String(result.reason),
@@ -100,7 +109,43 @@ export const PlaylistRecommendations = ({ playlistId, serverId }: PlaylistRecomm
                 return [];
             });
 
-            // Round-robin across seeds so one artist does not take over the list
+            // Library fallback: similar songs need external data (Navidrome only returns them
+            // with a Last.fm key), so also pull songs from the same artists and genres.
+            const seedSongs = playlistSongsRef.current.filter((song) => seeds.includes(song.id));
+            const artistIds = [
+                ...new Set(seedSongs.flatMap((song) => song.artists.map((artist) => artist.id))),
+            ].slice(0, 3);
+            const genreIds = [
+                ...new Set(seedSongs.flatMap((song) => song.genres.map((genre) => genre.id))),
+            ].slice(0, 2);
+            const librarySongs = (query: Partial<SongListQuery>) =>
+                api.controller
+                    .getSongList({
+                        apiClientProps: { serverId },
+                        query: {
+                            limit: SIMILAR_PER_SEED,
+                            sortBy: SongListSort.RANDOM,
+                            sortOrder: SortOrder.ASC,
+                            startIndex: 0,
+                            ...query,
+                        },
+                    })
+                    .then((res) => res?.items ?? []);
+            const libraryResults = await Promise.allSettled([
+                ...artistIds.map((id) => librarySongs({ artistIds: [id] })),
+                ...genreIds.map((id) => librarySongs({ genreIds: [id] })),
+                librarySongs({}),
+            ]);
+            libraryResults.forEach((result) => {
+                if (result.status === 'fulfilled') lists.push(result.value);
+                else
+                    logger.warn('Playlist recommendations: library fallback failed', {
+                        reason: String(result.reason),
+                    });
+            });
+
+            // Round-robin across sources so one artist does not take over the list.
+            // Similar songs come first, then artists, genres and random picks.
             const merged: Song[] = [];
             for (let i = 0; i < SIMILAR_PER_SEED; i++) {
                 lists.forEach((list) => list[i] && merged.push(list[i]));
