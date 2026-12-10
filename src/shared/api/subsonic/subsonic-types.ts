@@ -188,7 +188,7 @@ const song = z.object({
     bitRate: z.number().optional(),
     bpm: z.number().optional(),
     channelCount: z.number().optional(),
-    contentType: z.string(),
+    contentType: z.string().optional(),
     contributors: z.array(contributor).optional(),
     coverArt: z.string().optional(),
     created: z.string(),
