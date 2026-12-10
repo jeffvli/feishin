@@ -26,6 +26,8 @@ const quit = () => {
 
 export const discordRpc = {
     clearActivity,
+    getCoverArt: (mbid: string, album: string, artist: string): Promise<string | undefined> =>
+        ipcRenderer.invoke('discord-rpc-get-cover-art', mbid, album, artist),
     initialize,
     isConnected,
     quit,

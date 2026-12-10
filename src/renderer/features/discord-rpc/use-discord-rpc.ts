@@ -63,6 +63,7 @@ export const useDiscordRpc = () => {
     });
 
     const imageUrlRef = useRef<null | string | undefined>(imageUrl);
+    const activityRequestRef = useRef(0);
     const previousEnabledRef = useRef<boolean>(discordSettings.enabled);
     const intervalRef = useRef<NodeJS.Timeout | null>(null);
     const discordEnabledRef = useRef<boolean>(discordSettings.enabled);
@@ -83,6 +84,7 @@ export const useDiscordRpc = () => {
     // If the component is unmounted while RPC is enabled, quit RPC
     useEffect(() => {
         return () => {
+            activityRequestRef.current += 1;
             if (previousEnabledRef.current) {
                 discordRpc?.quit();
             }
@@ -91,6 +93,7 @@ export const useDiscordRpc = () => {
 
     const setActivity = useCallback(
         async (current: ActivityState, trigger: ActivityTrigger) => {
+            const request = ++activityRequestRef.current;
             const song = current[0];
             const trackChanged = song ? lastUniqueId !== song._uniqueId : false;
 
@@ -295,21 +298,55 @@ export const useDiscordRpc = () => {
                 }
             }
 
-            if (
-                activity.largeImageKey === undefined &&
-                lastfmApiKey &&
-                song?.album &&
-                song?.albumArtists.length
-            ) {
-                const albumInfo = await fetch(
-                    `https://ws.audioscrobbler.com/2.0/?method=album.getinfo&api_key=${lastfmApiKey}&artist=${encodeURIComponent(song.albumArtists[0].name)}&album=${encodeURIComponent(song.album)}&format=json`,
-                );
+            const albumArtist = song.albumArtists[0]?.name;
+            if (!activity.largeImageKey) {
+                try {
+                    if (discordSettings.coverArtProvider === 'cover_art_archive') {
+                        activity.largeImageKey = await discordRpc?.getCoverArt(
+                            song.mbzAlbumId || '',
+                            song.album || '',
+                            albumArtist || song.artists[0]?.name || '',
+                        );
+                    } else if (
+                        discordSettings.coverArtProvider === 'last_fm' &&
+                        lastfmApiKey &&
+                        song.album &&
+                        albumArtist
+                    ) {
+                        const params = new URLSearchParams({
+                            album: song.album,
+                            api_key: lastfmApiKey,
+                            artist: albumArtist,
+                            format: 'json',
+                            method: 'album.getinfo',
+                        });
+                        const response = await fetch(
+                            `https://ws.audioscrobbler.com/2.0/?${params}`,
+                            { signal: AbortSignal.timeout(5000) },
+                        );
+                        if (!response.ok) throw new Error(`Last.fm HTTP ${response.status}`);
 
-                const albumInfoJson = await albumInfo.json();
-
-                if (albumInfoJson.album?.image?.[3]['#text']) {
-                    activity.largeImageKey = albumInfoJson.album.image[3]['#text'];
+                        const data = await response.json();
+                        activity.largeImageKey = data.album?.image?.[3]?.['#text'];
+                    }
+                } catch {
+                    logger.warn('Discord RPC cover art lookup failed', {
+                        provider: discordSettings.coverArtProvider,
+                    });
                 }
+            }
+
+            const currentSettings = useSettingsStore.getState().discord;
+            const player = usePlayerStore.getState();
+            if (
+                request !== activityRequestRef.current ||
+                !currentSettings.enabled ||
+                useAppStore.getState().privateMode ||
+                currentSettings.coverArtProvider !== discordSettings.coverArtProvider ||
+                player.getCurrentSong()?._uniqueId !== song._uniqueId ||
+                player.player.status !== current[2]
+            ) {
+                return;
             }
 
             // Fall back to default icon if not set
@@ -328,6 +365,8 @@ export const useDiscordRpc = () => {
 
                 await discordRpc?.initialize(discordSettings.clientId);
             }
+
+            if (request !== activityRequestRef.current) return;
 
             logger.debug('Activity was set for Discord RPC', {
                 albumName: song.album,
@@ -352,6 +391,7 @@ export const useDiscordRpc = () => {
             discordSettings.showPaused,
             lastfmApiKey,
             discordSettings.clientId,
+            discordSettings.coverArtProvider,
             discordSettings.displayType,
             discordSettings.linkType,
             lastUniqueId,
@@ -433,6 +473,7 @@ export const useDiscordRpc = () => {
         };
     }, [
         clearRefreshInterval,
+        discordSettings.coverArtProvider,
         discordSettings.enabled,
         emitActivityUpdate,
         getCurrentActivityState,
