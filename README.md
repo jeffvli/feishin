@@ -33,27 +33,37 @@ No es una plataforma de streaming ni incluye un catálogo de canciones. Para rep
 
 ## Galería
 
-> **Añade tus propias capturas.** Guarda las imágenes en `media/ciel/` con los nombres indicados o actualiza las rutas. Los espacios de abajo no utilizan imágenes del proyecto original como si fueran de CIEL.
-
 ### Vista principal
 
-<!-- Sustituye esta línea por: <img src="media/ciel/inicio.png" alt="Pantalla de inicio de CIEL Manas Music" width="100%" /> -->
-**[CAPTURA PENDIENTE: inicio — `media/ciel/inicio.png`]**
+<img src="media/ciel/inicio.png" alt="Inicio de CIEL Manas Music con el carrusel de álbumes destacados" width="100%" />
 
 <table>
 <tr>
-<td width="50%" align="center"><strong>Biblioteca y navegación</strong><br/><code>media/ciel/biblioteca.png</code></td>
-<td width="50%" align="center"><strong>Reproductor a pantalla completa</strong><br/><code>media/ciel/reproductor.png</code></td>
+<td width="50%" align="center"><strong>Biblioteca y navegación</strong><br/><img src="media/ciel/biblioteca.png" alt="Biblioteca de canciones con filtros de búsqueda" width="100%" /></td>
+<td width="50%" align="center"><strong>Reproductor a pantalla completa</strong><br/><img src="media/ciel/reproductor.png" alt="Reproductor a pantalla completa con letras sincronizadas" width="100%" /></td>
 </tr>
 <tr>
-<td align="center"><strong>Álbumes y banners</strong><br/><code>media/ciel/albumes.png</code></td>
-<td align="center"><strong>Configuración y tema</strong><br/><code>media/ciel/configuracion.png</code></td>
+<td align="center"><strong>Álbumes y banners</strong><br/><img src="media/ciel/albumes.png" alt="Diálogo para personalizar la portada panorámica de un álbum" width="100%" /></td>
+<td align="center"><strong>Configuración y tema</strong><br/><img src="media/ciel/configuracion.png" alt="Configuración del tema CIEL Night" width="100%" /></td>
 </tr>
 </table>
 
-<!-- Cuando tengas las capturas, reemplaza el contenido de las celdas por etiquetas como:
-<img src="media/ciel/biblioteca.png" alt="Biblioteca" width="100%" />
--->
+### Listas de reproducción
+
+<img src="media/ciel/playlist.png" alt="Detalle de una lista de reproducción con su portada y canciones" width="100%" />
+
+### Géneros, letras y perfil
+
+<table>
+<tr>
+<td width="50%" align="center"><strong>Géneros en Inicio</strong><br/><img src="media/ciel/generos-inicio.png" alt="Tarjetas de géneros en Inicio con un botón de reproducción aleatoria por género" width="100%" /></td>
+<td width="50%" align="center"><strong>Géneros en la biblioteca</strong><br/><img src="media/ciel/generos-biblioteca.png" alt="Vista de cuadrícula de géneros con fondos de distintos colores" width="100%" /></td>
+</tr>
+<tr>
+<td align="center"><strong>Buscar letras</strong><br/><img src="media/ciel/buscar-letras.png" alt="Diálogo Buscar letras con resultados y botones visibles sobre el reproductor a pantalla completa" width="100%" /></td>
+<td align="center"><strong>Foto de perfil</strong><br/><img src="media/ciel/foto-perfil.png" alt="Diálogo Perfil con la vista previa del avatar y el botón Cambiar foto" width="100%" /></td>
+</tr>
+</table>
 
 ## Características
 
@@ -196,7 +206,7 @@ pnpm run package:mac
 - [x] Verificar visualmente el carrusel panorámico.
 - [ ] Confirmar persistencia de banners tras recarga y reinicio de Electron.
 - [ ] Completar auditoría visual y pruebas de empaquetado Linux.
-- [ ] Preparar capturas oficiales de la interfaz.
+- [x] Añadir capturas de la interfaz al README.
 - [ ] Publicar una primera versión de prueba.
 - [ ] Explorar **CIEL DJ**, un locutor musical personalizado (idea futura, no implementada).
 
