@@ -1092,6 +1092,12 @@
             "noStableReleaseToCompare": "Ningún lanzamiento estable disponible con el que comparar"
         },
         "topBar": {
+            "profile": "Perfil",
+            "profileChangePhoto": "Cambiar foto",
+            "profileResetPhoto": "Restaurar foto predeterminada",
+            "profilePhotoLocal": "Tu foto se guarda en este dispositivo.",
+            "profilePhotoInvalid": "Elige una imagen JPEG, PNG o WebP de hasta 8 MiB.",
+            "profilePhotoSaveError": "No se pudo guardar la foto.",
             "account": "Cuenta y servidor",
             "notifications": "Notificaciones",
             "searchPlaceholder": "Buscar en tu biblioteca..."

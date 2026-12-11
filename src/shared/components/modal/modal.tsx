@@ -17,6 +17,9 @@ import { Icon } from '/@/shared/components/icon/icon';
 import { ScrollArea } from '/@/shared/components/scroll-area/scroll-area';
 import { Stack } from '/@/shared/components/stack/stack';
 
+// Above the full-screen overlays, below portaled popovers (300).
+const modalZIndex = 280;
+
 export const openModal = openModalMantine;
 
 export const closeAllModals = closeAllModalsMantine;
@@ -33,6 +36,7 @@ export interface ModalProps extends Omit<MantineModalProps, 'onClose'> {
 export const Modal = ({ children, classNames, handlers, ...rest }: ModalProps) => {
     return (
         <MantineModal
+            zIndex={modalZIndex}
             {...rest}
             centered={true}
             classNames={{
@@ -160,6 +164,7 @@ export const ModalsProvider = ({ children, ...rest }: ModalsProviderProps) => {
                     exitDuration: 300,
                     transition: 'fade',
                 },
+                zIndex: modalZIndex,
             }}
             {...rest}
         >

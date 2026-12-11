@@ -1,6 +1,6 @@
 import { useQueryClient, useSuspenseQuery } from '@tanstack/react-query';
 import { shuffle } from 'lodash';
-import { memo, useCallback, useMemo } from 'react';
+import { CSSProperties, memo, useCallback, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { generatePath, Link } from 'react-router';
 
@@ -10,14 +10,16 @@ import { api } from '/@/renderer/api';
 import { queryKeys } from '/@/renderer/api/query-keys';
 import { genresQueries } from '/@/renderer/features/genres/api/genres-api';
 import { useIsPlayerFetching, usePlayer } from '/@/renderer/features/player/context/player-context';
-import { PlayButton } from '/@/renderer/features/shared/components/play-button';
 import { useContainerQuery } from '/@/renderer/hooks';
 import { AppRoute } from '/@/renderer/router/routes';
 import { useCurrentServer, useCurrentServerId } from '/@/renderer/store';
+import { ActionIcon } from '/@/shared/components/action-icon/action-icon';
 import { Button } from '/@/shared/components/button/button';
 import { Group } from '/@/shared/components/group/group';
+import { Icon } from '/@/shared/components/icon/icon';
 import { TextTitle } from '/@/shared/components/text-title/text-title';
-import { Genre, GenreListSort, Played, SortOrder } from '/@/shared/types/domain-types';
+import { toast } from '/@/shared/components/toast/toast';
+import { Genre, GenreListSort, Played, ServerType, SortOrder } from '/@/shared/types/domain-types';
 import { Play } from '/@/shared/types/types';
 import { stringToColor } from '/@/shared/utils/string-to-color';
 
@@ -98,22 +100,6 @@ export const FeaturedGenres = () => {
         return randomGenres.slice(0, genresToShow);
     }, [randomGenres, genresToShow]);
 
-    const genresWithColors = useMemo(() => {
-        if (!visibleGenres) return [];
-
-        return visibleGenres.map((genre: Genre) => {
-            const { color, isLight } = stringToColor(genre.name);
-            const path = generatePath(AppRoute.LIBRARY_GENRES_DETAIL, { genreId: genre.id });
-
-            return {
-                ...genre,
-                color,
-                isLight,
-                path,
-            };
-        });
-    }, [visibleGenres]);
-
     return (
         <div className={styles.container} ref={ref}>
             {cq.isCalculated && (
@@ -132,7 +118,7 @@ export const FeaturedGenres = () => {
                         </Button>
                     </Group>
                     <div className={styles.grid}>
-                        {genresWithColors.map((genre) => (
+                        {visibleGenres.map((genre) => (
                             <GenreItem genre={genre} key={genre.id} />
                         ))}
                     </div>
@@ -143,22 +129,23 @@ export const FeaturedGenres = () => {
 };
 
 const GenrePlayButton = ({ genre }: { genre: Genre }) => {
+    const { t } = useTranslation();
     const queryClient = useQueryClient();
     const isPlayerFetching = useIsPlayerFetching();
     const player = usePlayer();
     const serverId = useCurrentServerId();
+    const genreFilter = genre._serverType === ServerType.JELLYFIN ? genre.id : genre.name;
 
-    const handlePlay = useCallback(
-        async (genre: Genre) => {
-            if (!serverId) return;
-
+    const handlePlay = useCallback(async () => {
+        if (!serverId) return;
+        try {
             const data = await queryClient.fetchQuery({
                 gcTime: 0,
                 queryFn: () => {
                     return api.controller.getRandomSongList({
                         apiClientProps: { serverId },
                         query: {
-                            genre: genre.id,
+                            genre: genreFilter,
                             limit: 100,
                             played: Played.All,
                         },
@@ -169,37 +156,45 @@ const GenrePlayButton = ({ genre }: { genre: Genre }) => {
             });
 
             player.addToQueueByData(data?.items || [], Play.NOW);
-        },
-        [player, queryClient, serverId],
-    );
+        } catch {
+            toast.error({ message: t('error.genericError') });
+        }
+    }, [genreFilter, player, queryClient, serverId, t]);
+
+    const label = t('player.playRandom');
 
     return (
-        <span className={styles.playButtonWrapper}>
-            <PlayButton
-                fill={true}
-                isSecondary
-                loading={isPlayerFetching}
-                onClick={() => handlePlay(genre)}
-            />
-        </span>
+        <ActionIcon
+            aria-label={`${label}: ${genre.name}`}
+            className={styles.playButton}
+            icon="mediaPlay"
+            loading={isPlayerFetching}
+            onClick={handlePlay}
+            radius="xl"
+            tooltip={{ label }}
+        />
     );
 };
 
-const GenreItem = memo(({ genre }: { genre: Genre & { color: string; path: string } }) => {
+const GenreItem = memo(({ genre }: { genre: Genre }) => {
+    const { t } = useTranslation();
+    const { color } = stringToColor(genre.name);
+    const path = generatePath(AppRoute.LIBRARY_GENRES_DETAIL, { genreId: genre.id });
+
     return (
-        <div
-            className={styles.genreContainer}
-            key={genre.id}
-            style={
-                {
-                    '--genre-color': genre.color,
-                } as React.CSSProperties
-            }
-        >
-            <Link className={styles.genreLink} state={{ item: genre }} to={genre.path}>
+        <div className={styles.genreCard} style={{ '--genre-color': color } as CSSProperties}>
+            <Link className={styles.genreLink} state={{ item: genre }} to={path}>
+                <span aria-hidden className={styles.genreIcon}>
+                    <Icon icon="genre" size="sm" />
+                </span>
                 <span className={styles.genreName}>{genre.name}</span>
-                <GenrePlayButton genre={genre} />
+                {genre.songCount !== null && (
+                    <span className={styles.genreCount}>
+                        {t('entity.trackWithCount', { count: genre.songCount })}
+                    </span>
+                )}
             </Link>
+            <GenrePlayButton genre={genre} />
         </div>
     );
 });

@@ -3,6 +3,7 @@ import { FormEvent, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { generatePath, useLocation, useNavigate, useSearchParams } from 'react-router';
 
+import { ProfileAvatarModal, readProfileAvatar } from './profile-avatar-modal';
 import styles from './top-bar.module.css';
 
 import cielAvatar from '/@/renderer/assets/ciel-avatar.png';
@@ -22,6 +23,7 @@ import { DropdownMenu } from '/@/shared/components/dropdown-menu/dropdown-menu';
 import { Icon } from '/@/shared/components/icon/icon';
 import { toast } from '/@/shared/components/toast/toast';
 import { Tooltip } from '/@/shared/components/tooltip/tooltip';
+import { useDisclosure } from '/@/shared/hooks/use-disclosure';
 import { LibraryItem } from '/@/shared/types/domain-types';
 
 export const TopBar = () => {
@@ -34,6 +36,8 @@ export const TopBar = () => {
     const { logout } = useAuthStoreActions();
     const { currentVersion, isUpdateAvailable, latestVersion } = useLatestVersion();
     const { isScanning } = useScanStatus();
+    const [avatar, setAvatar] = useState(readProfileAvatar);
+    const [profileOpen, profileHandlers] = useDisclosure(false);
 
     const urlQuery = searchParams.get('query') || '';
     const [query, setQuery] = useState(urlQuery);
@@ -181,7 +185,7 @@ export const TopBar = () => {
                                 <img
                                     alt={currentServer?.username || 'CIEL'}
                                     className={styles.avatarImage}
-                                    src={cielAvatar}
+                                    src={avatar ?? cielAvatar}
                                 />
                             </button>
                         </Tooltip>
@@ -197,6 +201,12 @@ export const TopBar = () => {
                             </div>
                         </div>
                         <DropdownMenu.Divider />
+                        <DropdownMenu.Item
+                            leftSection={<Icon icon="user" />}
+                            onClick={profileHandlers.open}
+                        >
+                            {t('page.topBar.profile')}
+                        </DropdownMenu.Item>
                         <DropdownMenu.Item
                             leftSection={<Icon icon="server" />}
                             onClick={handleOpenServers}
@@ -223,6 +233,12 @@ export const TopBar = () => {
                     </DropdownMenu.Dropdown>
                 </DropdownMenu>
             </div>
+            <ProfileAvatarModal
+                avatar={avatar}
+                handlers={profileHandlers}
+                onChange={setAvatar}
+                opened={profileOpen}
+            />
         </header>
     );
 };

@@ -169,3 +169,11 @@
     color: var(--theme-colors-foreground-muted);
     white-space: nowrap;
 }
+
+.profile-preview {
+    width: 96px;
+    height: 96px;
+    object-fit: cover;
+    border: 2px solid var(--theme-colors-primary);
+    border-radius: 50%;
+}

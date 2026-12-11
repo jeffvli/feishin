@@ -1,6 +1,6 @@
 import clsx from 'clsx';
 import { AnimatePresence } from 'motion/react';
-import { Fragment, memo, ReactNode, useCallback, useMemo, useState } from 'react';
+import { CSSProperties, Fragment, memo, ReactNode, useCallback, useMemo, useState } from 'react';
 import { generatePath, Link } from 'react-router';
 
 import styles from './item-card.module.css';
@@ -1402,15 +1402,9 @@ const getImageUrl = (data: Album | AlbumArtist | Artist | Genre | Playlist | Son
 };
 
 const GenreImagePlaceholder = ({ className, name }: { className?: string; name: string }) => {
-    const { color, isLight } = useMemo(() => stringToColor(name), [name]);
+    const { color } = useMemo(() => stringToColor(name), [name]);
     return (
-        <div
-            className={className}
-            style={{
-                backgroundColor: color,
-                color: isLight ? '#000' : '#fff',
-            }}
-        >
+        <div className={className} style={{ '--genre-color': color } as CSSProperties}>
             <span className={styles.genrePlaceholderText}>{name}</span>
         </div>
     );

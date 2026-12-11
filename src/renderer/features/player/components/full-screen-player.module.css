@@ -1,7 +1,8 @@
+/* Above library chrome and below the default modal and player bar layers (200). */
 .container {
     position: absolute;
     inset: 0;
-    z-index: 260;
+    z-index: 190;
     display: flex;
     justify-content: center;
     isolation: isolate;

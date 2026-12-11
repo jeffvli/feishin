@@ -123,7 +123,19 @@
     width: 100%;
     height: 100%;
     padding: var(--theme-spacing-sm);
+    color: var(--theme-colors-surface-foreground);
     text-align: center;
+    background:
+        radial-gradient(
+            ellipse at 100% 0%,
+            color-mix(in srgb, var(--genre-color) 60%, transparent),
+            transparent 72%
+        ),
+        linear-gradient(
+            155deg,
+            color-mix(in srgb, var(--genre-color) 16%, var(--theme-colors-surface)),
+            var(--theme-colors-surface) 78%
+        );
 }
 
 .genre-placeholder-text {

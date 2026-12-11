@@ -328,7 +328,7 @@ export const openLyricSearchModal = ({ artist, name, onSearchOverride }: LyricSe
         size: 'xl',
         styles: {
             body: {
-                height: '600px',
+                height: 'min(600px, calc(90dvh - 3.5rem))',
             },
         },
         title: i18n.t('form.lyricSearch.title') as string,

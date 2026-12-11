@@ -757,6 +757,12 @@
             "title": "$t(entity.track, {\"count\": 2})"
         },
         "topBar": {
+            "profile": "Profile",
+            "profileChangePhoto": "Change photo",
+            "profileResetPhoto": "Restore default photo",
+            "profilePhotoLocal": "Your photo is saved on this device.",
+            "profilePhotoInvalid": "Choose a JPEG, PNG or WebP image up to 8 MiB.",
+            "profilePhotoSaveError": "The photo could not be saved.",
             "account": "Account & Server",
             "notifications": "Notifications",
             "searchPlaceholder": "Search your library..."
