@@ -1,0 +1,100 @@
+.container {
+    position: relative;
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: space-between;
+    padding: 1.25rem 1.25rem 0.9rem;
+}
+
+.brand-link {
+    display: flex;
+    gap: 0.75rem;
+    align-items: center;
+    min-width: 0;
+    color: inherit;
+    text-decoration: none;
+    border-radius: 12px;
+    transition: opacity 0.2s ease;
+
+    &:hover {
+        opacity: 0.95;
+    }
+
+    &:focus-visible {
+        outline: 2px solid var(--theme-colors-primary);
+        outline-offset: 4px;
+    }
+}
+
+.orb-wrapper {
+    position: relative;
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    width: 48px;
+    height: 48px;
+}
+
+.orb-glow {
+    position: absolute;
+    inset: -6px;
+    pointer-events: none;
+    background: radial-gradient(
+        circle,
+        rgb(59 130 246 / 38%) 0%,
+        rgb(124 58 237 / 24%) 55%,
+        transparent 75%
+    );
+    filter: blur(8px);
+}
+
+.text-stack {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    line-height: 1;
+}
+
+.title {
+    font-family: Poppins, Inter, sans-serif;
+    font-size: 1.45rem;
+    font-weight: 800;
+    color: #fff;
+    letter-spacing: 0.06em;
+}
+
+.subtitle {
+    margin-top: 2px;
+    font-family: 'Brush Script MT', 'Segoe Script', Georgia, serif;
+    font-size: 0.95rem;
+    font-style: italic;
+    font-weight: 500;
+    color: #cbd5ff;
+    letter-spacing: 0.02em;
+}
+
+.underline-swoosh {
+    width: 92px;
+    height: 4px;
+    margin-top: 3px;
+}
+
+.menu-button {
+    flex-shrink: 0;
+    color: var(--theme-colors-foreground-muted);
+    background: rgb(255 255 255 / 4%);
+    border: 1px solid rgb(255 255 255 / 8%);
+    border-radius: 10px;
+    transition:
+        background-color 0.2s ease,
+        color 0.2s ease,
+        border-color 0.2s ease;
+
+    &:hover {
+        color: #fff;
+        background: rgb(124 58 237 / 25%);
+        border-color: rgb(139 92 246 / 45%);
+    }
+}

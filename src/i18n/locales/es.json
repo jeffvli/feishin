@@ -817,20 +817,20 @@
     "page": {
         "sidebar": {
             "nowPlaying": "Reproduciendo",
-            "playlists": "Listas de reproducción",
+            "playlists": "Playlists",
             "search": "Buscar",
-            "tracks": "Pistas",
+            "tracks": "Canciones",
             "albums": "Álbumes",
             "genres": "Géneros",
             "folders": "Carpetas",
             "settings": "Configuración",
             "home": "Inicio",
             "artists": "Artistas",
-            "albumArtists": "Artistas del álbum",
+            "albumArtists": "Artistas",
             "shared": "Listas de reproducción compartidas",
             "myLibrary": "Mi Biblioteca",
             "favorites": "Favoritos",
-            "radio": "Estaciones de Radio",
+            "radio": "Radios",
             "collections": "Colecciones"
         },
         "appMenu": {
@@ -884,13 +884,23 @@
         },
         "home": {
             "mostPlayed": "Más reproducidos",
-            "newlyAdded": "Nuevos lanzamientos añadidos",
+            "newlyAdded": "Álbumes recientes",
             "title": "$t(common.home)",
             "explore": "Explora desde tu biblioteca",
-            "recentlyPlayed": "Reproducidos recientemente",
+            "recentlyPlayed": "Escucha de nuevo",
             "recentlyReleased": "Lanzado recientemente",
             "genres": "$t(entity.genre, {\"count\": 2})",
-            "playlists": "Listas de reproducción"
+            "playlists": "Listas de reproducción",
+            "bannerImageUrl": "URL de imagen o subir imagen local",
+            "bannerReset": "Restaurar carátula real",
+            "bannerSave": "Guardar portada",
+            "bannerUpload": "Elegir imagen",
+            "customizeBanner": "Personalizar portada panorámica",
+            "exploreLibrary": "Explorar biblioteca",
+            "featuredAlbum": "ÁLBUM DESTACADO",
+            "listenAgainEmpty": "Aún no hay historial de reproducción reciente. Reproduce un álbum o explora tu biblioteca para verlo aquí.",
+            "viewAlbum": "Ver álbum",
+            "viewAll": "Ver todo"
         },
         "fullscreenPlayer": {
             "upNext": "A continuación",
@@ -1080,6 +1090,11 @@
             "commitsSinceStable": "Actualizaciones desde {{stable}}",
             "noNewCommits": "Ninguna nueva actualización en este rango",
             "noStableReleaseToCompare": "Ningún lanzamiento estable disponible con el que comparar"
+        },
+        "topBar": {
+            "account": "Cuenta y servidor",
+            "notifications": "Notificaciones",
+            "searchPlaceholder": "Buscar en tu biblioteca..."
         }
     },
     "form": {

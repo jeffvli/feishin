@@ -74,6 +74,7 @@ const APP_THEMES = new Set([
     'ayuLight',
     'catppuccinLatte',
     'catppuccinMocha',
+    'cielNight',
     'defaultDark',
     'defaultLight',
     'dracula',

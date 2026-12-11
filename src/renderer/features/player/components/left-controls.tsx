@@ -18,6 +18,8 @@ import {
     useIsRadioActive,
     useRadioPlayer,
 } from '/@/renderer/features/radio/hooks/use-radio-player';
+import { useCreateFavorite } from '/@/renderer/features/shared/mutations/create-favorite-mutation';
+import { useDeleteFavorite } from '/@/renderer/features/shared/mutations/delete-favorite-mutation';
 import { useHotkeys } from '/@/renderer/hooks/use-hotkeys';
 import { AppRoute } from '/@/renderer/router/routes';
 import {
@@ -25,8 +27,10 @@ import {
     useAppStoreActions,
     useFullScreenPlayerStore,
     useHotkeySettings,
+    usePlayerData,
     usePlayerSong,
     useSetFullScreenPlayerStore,
+    useShowFavorites,
     useSidebarImageEnabled,
 } from '/@/renderer/store';
 import { ActionIcon } from '/@/shared/components/action-icon/action-icon';
@@ -36,7 +40,7 @@ import { Icon } from '/@/shared/components/icon/icon';
 import { Text } from '/@/shared/components/text/text';
 import { Tooltip } from '/@/shared/components/tooltip/tooltip';
 import { PlaybackSelectors } from '/@/shared/constants/playback-selectors';
-import { LibraryItem } from '/@/shared/types/domain-types';
+import { LibraryItem, QueueSong } from '/@/shared/types/domain-types';
 
 export const LeftControls = () => {
     const { t } = useTranslation();
@@ -65,6 +69,7 @@ export const LeftControls = () => {
     const hasRadioStationImage = Boolean(currentStationArt?.imageId || currentStationArt?.imageUrl);
     const hideImage = !sidebarCollapsed && sidebarImageEnabled && sidebarImageShown;
     const isSongDefined = Boolean(currentSong?.id) && !isRadioMode;
+    const showFavorites = useShowFavorites();
     const title = currentSong?.name;
     const artists = currentSong?.artists;
 
@@ -306,7 +311,85 @@ export const LeftControls = () => {
                         </>
                     )}
                 </motion.div>
+                {isSongDefined && showFavorites && (
+                    <div className={styles.favoriteWrapper} onClick={stopPropagation}>
+                        <LeftFavoriteButton currentSong={currentSong} />
+                    </div>
+                )}
             </LayoutGroup>
         </div>
+    );
+};
+
+const LeftFavoriteButton = ({ currentSong }: { currentSong: QueueSong | undefined }) => {
+    const { t } = useTranslation();
+    const { bindings } = useHotkeySettings();
+    const { previousSong } = usePlayerData();
+    const addToFavoritesMutation = useCreateFavorite({});
+    const removeFromFavoritesMutation = useDeleteFavorite({});
+
+    const handleAddToFavorites = (song: QueueSong | undefined) => {
+        if (!song?.id) return;
+        addToFavoritesMutation.mutate({
+            apiClientProps: { serverId: song._serverId || '' },
+            query: { id: [song.id], type: LibraryItem.SONG },
+        });
+    };
+
+    const handleRemoveFromFavorites = (song: QueueSong | undefined) => {
+        if (!song?.id) return;
+        removeFromFavoritesMutation.mutate({
+            apiClientProps: { serverId: song._serverId || '' },
+            query: { id: [song.id], type: LibraryItem.SONG },
+        });
+    };
+
+    const handleToggleFavorite = (song: QueueSong | undefined) => {
+        if (!song?.id) return;
+        song.userFavorite ? handleRemoveFromFavorites(song) : handleAddToFavorites(song);
+    };
+
+    useHotkeys([
+        [
+            bindings.favoriteCurrentAdd.isGlobal ? '' : bindings.favoriteCurrentAdd.hotkey,
+            () => handleAddToFavorites(currentSong),
+        ],
+        [
+            bindings.favoriteCurrentRemove.isGlobal ? '' : bindings.favoriteCurrentRemove.hotkey,
+            () => handleRemoveFromFavorites(currentSong),
+        ],
+        [
+            bindings.favoriteCurrentToggle.isGlobal ? '' : bindings.favoriteCurrentToggle.hotkey,
+            () => handleToggleFavorite(currentSong),
+        ],
+        [
+            bindings.favoritePreviousAdd.isGlobal ? '' : bindings.favoritePreviousAdd.hotkey,
+            () => handleAddToFavorites(previousSong),
+        ],
+        [
+            bindings.favoritePreviousRemove.isGlobal ? '' : bindings.favoritePreviousRemove.hotkey,
+            () => handleRemoveFromFavorites(previousSong),
+        ],
+        [
+            bindings.favoritePreviousToggle.isGlobal ? '' : bindings.favoritePreviousToggle.hotkey,
+            () => handleToggleFavorite(previousSong),
+        ],
+    ]);
+
+    return (
+        <ActionIcon
+            icon="favorite"
+            iconProps={{ fill: currentSong?.userFavorite ? 'primary' : undefined, size: 'lg' }}
+            onClick={(e) => {
+                e.stopPropagation();
+                handleToggleFavorite(currentSong);
+            }}
+            size="sm"
+            tooltip={{
+                label: currentSong?.userFavorite ? t('player.unfavorite') : t('player.favorite'),
+                openDelay: 0,
+            }}
+            variant="subtle"
+        />
     );
 };

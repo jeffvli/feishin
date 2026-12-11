@@ -62,21 +62,29 @@
 
 .accordion-item {
     border-bottom: none;
+
+    &:not(:first-child) {
+        padding-top: 0.45rem;
+        margin-top: 0.45rem;
+        border-top: 1px solid rgb(255 255 255 / 7%);
+    }
 }
 
 .accordion-control {
     height: auto;
-    min-height: 2.5rem;
-    border-radius: var(--theme-radius-md);
+    min-height: 2.35rem;
+    padding-right: 0.5rem;
+    padding-left: 0.5rem;
+    border-radius: 10px;
 
     &:hover {
-        background: var(--theme-colors-background);
+        background: rgb(255 255 255 / 4%);
     }
 }
 
 .accordion-content {
     padding: 0;
-    background: var(--theme-colors-background-alternate);
+    background: transparent;
 }
 
 .accordion-content:last-child {

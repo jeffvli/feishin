@@ -4,7 +4,6 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { RiCheckboxBlankLine, RiCloseLine, RiSubtractLine } from 'react-icons/ri';
 
-import appIcon from '../../../assets/icons/32x32.png';
 import macCloseHover from './assets/close-mac-hover.png';
 import macClose from './assets/close-mac.png';
 import macMaxHover from './assets/max-mac-hover.png';
@@ -14,6 +13,7 @@ import macMin from './assets/min-mac.png';
 import styles from './window-bar.module.css';
 
 import { useRadioPlayer } from '/@/renderer/features/radio/hooks/use-radio-player';
+import { CielEqualizerMark } from '/@/renderer/features/sidebar/components/ciel-brand-logo';
 import {
     useAppStore,
     usePlayerData,
@@ -47,7 +47,7 @@ const WindowsControls = ({ controls, title }: WindowBarControlsProps) => {
     return (
         <div className={styles.windowsContainer}>
             <div className={styles.playerStatusContainer}>
-                <img alt="" height={16} src={appIcon} style={{ flexShrink: 0 }} width={16} />
+                <CielEqualizerMark size={16} />
                 <Text className={styles.playerStatusText} overflow="hidden" size="sm">
                     {title}
                 </Text>
@@ -160,9 +160,10 @@ export const WindowBar = () => {
 
     const title = useMemo(() => {
         const privateModeString = privateMode ? t('page.windowBar.privateMode') : '';
+        const appName = 'CIEL Manas Music';
 
         if (!windowBarTrackinfo) {
-            return `Feishin${privateMode ? ` ${privateModeString}` : ''}`;
+            return `${appName} - ${t('page.sidebar.myLibrary')}${privateMode ? ` ${privateModeString}` : ''}`;
         }
 
         // Show radio information if radio is active
@@ -174,26 +175,26 @@ export const WindowBar = () => {
             let radioMetadata = '';
             if (metadata) {
                 if (metadata.title && metadata.artist) {
-                    radioMetadata = ` — ${metadata.artist} — ${metadata.title}`;
+                    radioMetadata = ` - ${metadata.artist} - ${metadata.title}`;
                 } else if (metadata.title) {
-                    radioMetadata = ` — ${metadata.title}`;
+                    radioMetadata = ` - ${metadata.title}`;
                 } else if (metadata.artist) {
-                    radioMetadata = ` — ${metadata.artist}`;
+                    radioMetadata = ` - ${metadata.artist}`;
                 }
             }
 
-            return `${radioStatusString}${radioTitle}${radioMetadata} — Feishin${privateMode ? ` ${privateModeString}` : ''}`;
+            return `${radioStatusString}${radioTitle}${radioMetadata} - ${appName}${privateMode ? ` ${privateModeString}` : ''}`;
         }
 
         // Show regular song information
         const statusString = playerStatus === PlayerStatus.PAUSED ? t('page.windowBar.paused') : '';
         const queueString = queueLength ? `(${index + 1} / ${queueLength}) ` : '';
-        const title = `${
+        const resolvedTitle = `${
             queueLength
-                ? `${statusString}${queueString}${currentSong?.name}${currentSong?.artistName ? ` — ${currentSong?.artistName} — Feishin` : ''}`
-                : 'Feishin'
+                ? `${statusString}${queueString}${currentSong?.name}${currentSong?.artistName ? ` - ${currentSong?.artistName} - ${appName}` : ` - ${appName}`}`
+                : `${appName} - ${t('page.sidebar.myLibrary')}`
         }${privateMode ? ` ${privateModeString}` : ''}`;
-        return title;
+        return resolvedTitle;
     }, [
         currentSong?.artistName,
         currentSong?.name,

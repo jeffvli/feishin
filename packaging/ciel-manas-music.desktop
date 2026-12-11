@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=CIEL Manas Music
+GenericName=Music Player
+Comment=Reproductor de música CIEL Manas (Navidrome/Subsonic/Jellyfin)
+Exec=/home/ciel/Applications/CIEL-Manas-Music.AppImage %U
+Icon=ciel-manas-music
+Terminal=false
+Categories=AudioVideo;Audio;Player;
+StartupWMClass=CIEL Manas Music
+MimeType=x-scheme-handler/ciel-manas-music;

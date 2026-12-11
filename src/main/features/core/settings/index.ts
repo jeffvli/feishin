@@ -32,12 +32,17 @@ const getFrame = () => {
     return 'linux';
 };
 
-const isDevelopment = process.env.NODE_ENV === 'development';
-
-const defaultUserDataPath = app.getPath('userData');
-const storePath = isDevelopment
-    ? path.normalize(`${defaultUserDataPath}-dev`)
-    : path.normalize(defaultUserDataPath);
+// CIEL Manas Music: independent profile from Feishin (never share Feishin userData).
+const appDataPath = app.getPath('appData');
+const storePath =
+    process.env.NODE_ENV === 'development'
+        ? path.join(appDataPath, 'CIEL-Manas-Music-dev')
+        : path.join(appDataPath, 'CIEL-Manas-Music');
+try {
+    app.setPath('userData', storePath);
+} catch {
+    /* already set */
+}
 
 const CUSTOM_CSS_FILENAME = 'custom.css';
 const customCssPath = path.join(storePath, CUSTOM_CSS_FILENAME);

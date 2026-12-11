@@ -3,6 +3,8 @@ import type { ReactNode } from 'react';
 
 import { AnimatePresence, motion } from 'motion/react';
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { Link, LinkProps } from 'react-router';
 
 import styles from './grid-carousel.module.css';
 
@@ -10,18 +12,19 @@ import { DataRow, MemoizedItemCard } from '/@/renderer/components/item-card/item
 import { useContainerQuery } from '/@/renderer/hooks';
 import { ActionIcon } from '/@/shared/components/action-icon/action-icon';
 import { Group } from '/@/shared/components/group/group';
+import { Icon } from '/@/shared/components/icon/icon';
 import { TextTitle } from '/@/shared/components/text-title/text-title';
 import { LibraryItem } from '/@/shared/types/domain-types';
 
 export const useGridCarouselContainerQuery = () => {
     return useContainerQuery({
         '2xl': 1280,
-        '3xl': 1440,
-        lg: 960,
-        md: 720,
-        sm: 520,
-        xl: 1152,
-        xs: 360,
+        '3xl': 1540,
+        lg: 900,
+        md: 680,
+        sm: 480,
+        xl: 1080,
+        xs: 340,
     });
 };
 
@@ -44,6 +47,7 @@ interface GridCarouselProps {
     placeholderRows?: DataRow[];
     rowCount?: number;
     title?: ReactNode | string;
+    viewAllTo?: LinkProps['to'];
 }
 
 const MemoizedCard = memo(({ content }: { content: ReactNode }) => (
@@ -63,6 +67,7 @@ const pageVariants: Variants = {
 };
 
 function BaseGridCarousel(props: GridCarouselProps) {
+    const { t } = useTranslation();
     const {
         cards,
         containerQuery: providedContainerQuery,
@@ -77,6 +82,7 @@ function BaseGridCarousel(props: GridCarouselProps) {
         placeholderRows,
         rowCount = 1,
         title,
+        viewAllTo,
     } = props;
     const defaultContainerQuery = useGridCarouselContainerQuery();
     const containerQuery = providedContainerQuery || defaultContainerQuery;
@@ -287,6 +293,12 @@ function BaseGridCarousel(props: GridCarouselProps) {
                                     )}
                                 </Group>
                                 <Group gap="xs" justify="end">
+                                    {viewAllTo && (
+                                        <Link className={styles.viewAllLink} to={viewAllTo}>
+                                            <span>{t('page.home.viewAll')}</span>
+                                            <Icon icon="arrowRightS" size="sm" />
+                                        </Link>
+                                    )}
                                     <ActionIcon
                                         disabled={isPrevDisabled}
                                         icon="arrowLeftS"
@@ -309,6 +321,12 @@ function BaseGridCarousel(props: GridCarouselProps) {
                             <div className={styles.customTitleContainer}>
                                 <div className={styles.customTitleContent}>{title}</div>
                                 <Group gap="xs" justify="end">
+                                    {viewAllTo && (
+                                        <Link className={styles.viewAllLink} to={viewAllTo}>
+                                            <span>{t('page.home.viewAll')}</span>
+                                            <Icon icon="arrowRightS" size="sm" />
+                                        </Link>
+                                    )}
                                     <ActionIcon
                                         disabled={isPrevDisabled}
                                         icon="arrowLeftS"
@@ -443,19 +461,11 @@ function getCardsToShow(breakpoints: {
     isLargerThanXl: boolean;
 }) {
     if (breakpoints.isLargerThan3xl) {
-        return 8;
-    }
-
-    if (breakpoints.isLargerThan2xl) {
         return 7;
     }
 
-    if (breakpoints.isLargerThanXl) {
-        return 6;
-    }
-
     if (breakpoints.isLargerThanLg) {
-        return 5;
+        return 6;
     }
 
     if (breakpoints.isLargerThanMd) {

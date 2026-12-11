@@ -50,17 +50,22 @@ export const AlbumInfiniteSingleFeatureCarousel = ({
             queryKey: queryKey || defaultQueryKey,
         });
 
-    // Flatten all pages and filter for albums with images
+    // Flatten all pages and prefer albums with images, falling back to all albums if none have art
     const albumsWithImages = useMemo(() => {
         const allAlbums = data.pages.flatMap((page: AlbumListResponse) => page.items);
-        // Filter for albums with images and remove duplicates by ID
-        const uniqueAlbums = new Map<string, Album>();
+        const uniqueWithImages = new Map<string, Album>();
+        const uniqueFallback = new Map<string, Album>();
         for (const album of allAlbums) {
-            if (album.imageId && !uniqueAlbums.has(album.id)) {
-                uniqueAlbums.set(album.id, album);
+            if (!uniqueFallback.has(album.id)) {
+                uniqueFallback.set(album.id, album);
+            }
+            if (album.imageId && !uniqueWithImages.has(album.id)) {
+                uniqueWithImages.set(album.id, album);
             }
         }
-        return Array.from(uniqueAlbums.values());
+        return uniqueWithImages.size > 0
+            ? Array.from(uniqueWithImages.values())
+            : Array.from(uniqueFallback.values());
     }, [data.pages]);
 
     const handleNearEnd = () => {

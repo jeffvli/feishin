@@ -8,3 +8,7 @@ release
 .idea
 .scratch
 tsconfig.*.tsbuildinfo
+# CIEL - configuracion privada
+.env
+.env.*
+!.env.example

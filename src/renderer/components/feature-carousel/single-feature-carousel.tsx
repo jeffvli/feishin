@@ -1,237 +1,210 @@
 import type { MouseEvent } from 'react';
 
+import clsx from 'clsx';
 import { AnimatePresence, motion } from 'motion/react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { generatePath, Link } from 'react-router';
 
-import styles from './feature-carousel.module.css';
+import styles from './single-feature-carousel.module.css';
 
-import { ItemImage, useItemImageUrl } from '/@/renderer/components/item-image/item-image';
+import { useItemImageUrl } from '/@/renderer/components/item-image/item-image';
+import { openBannerCustomizeModal } from '/@/renderer/features/home/components/banner-customize-modal';
+import {
+    useBannerArtActions,
+    useBannerModalOpen,
+    useBannerSelection,
+} from '/@/renderer/features/home/store/banner-art.store';
 import { usePlayer } from '/@/renderer/features/player/context/player-context';
-import { BackgroundOverlay } from '/@/renderer/features/shared/components/library-background-overlay';
-import { calculateTitleSize } from '/@/renderer/features/shared/components/library-header';
-import { PlayButtonGroup } from '/@/renderer/features/shared/components/play-button-group';
-import { useContainerQuery, useFastAverageColor } from '/@/renderer/hooks';
+import { useCreateFavorite } from '/@/renderer/features/shared/mutations/create-favorite-mutation';
+import { useDeleteFavorite } from '/@/renderer/features/shared/mutations/delete-favorite-mutation';
 import { AppRoute } from '/@/renderer/router/routes';
 import { useCurrentServer } from '/@/renderer/store';
-import { ActionIcon } from '/@/shared/components/action-icon/action-icon';
-import { Group } from '/@/shared/components/group/group';
-import { Separator } from '/@/shared/components/separator/separator';
-import { Stack } from '/@/shared/components/stack/stack';
-import { TextTitle } from '/@/shared/components/text-title/text-title';
-import { Text } from '/@/shared/components/text/text';
+import { Icon } from '/@/shared/components/icon/icon';
+import { Tooltip } from '/@/shared/components/tooltip/tooltip';
 import { Album, LibraryItem } from '/@/shared/types/domain-types';
 import { Play } from '/@/shared/types/types';
-
-const containerVariants = {
-    animate: {},
-    exit: {},
-    initial: {},
-};
-
-const itemVariants = {
-    animate: {
-        opacity: 1,
-        scale: 1,
-        transition: {
-            duration: 0.2,
-            ease: 'easeOut' as const,
-        },
-        y: 0,
-    },
-    exit: {
-        opacity: 0,
-        transition: {
-            duration: 0.3,
-            ease: 'easeIn' as const,
-        },
-        y: 0,
-    },
-    initial: {
-        opacity: 0,
-        y: 0,
-    },
-};
-
-interface CarouselItemProps {
-    album: Album;
-}
 
 interface SingleFeatureCarouselProps {
     data: Album[] | undefined;
     onNearEnd?: () => void;
 }
 
-// const CAROUSEL_AUTOPLAY_INTERVAL = 10000;
+const MAX_DOTS = 5;
 
-const CarouselItem = ({ album }: CarouselItemProps) => {
+const HeroSlide = ({ album }: { album: Album }) => {
+    const { t } = useTranslation();
+    const server = useCurrentServer();
+    const { addToQueueByFetch } = usePlayer();
+    const bannerSelection = useBannerSelection(album.id);
+    const { setModalOpen } = useBannerArtActions();
+    const createFavoriteMutation = useCreateFavorite({});
+    const deleteFavoriteMutation = useDeleteFavorite({});
+
+    // Use the highest available resolution for the panoramic hero (default cover comes from Navidrome).
     const imageUrl = useItemImageUrl({
         id: album.imageId || undefined,
         itemType: LibraryItem.ALBUM,
-        type: 'itemCard',
+        type: 'fullScreenPlayer',
     });
 
-    const { background: backgroundColor } = useFastAverageColor({
-        algorithm: 'dominant',
-        src: imageUrl || null,
-        srcLoaded: true,
-    });
+    const selectedBannerUrl = bannerSelection.source === 'default' ? imageUrl : bannerSelection.url;
+    const bannerSource = bannerSelection.source;
 
-    const server = useCurrentServer();
-    const { addToQueueByFetch } = usePlayer();
+    useEffect(() => {
+        // Debug-only visibility for the active slide (no tokens/private data).
+        if (process.env.NODE_ENV !== 'production') {
+            console.debug('[CIEL carousel]', {
+                albumId: album.id,
+                bannerSource,
+                hasCustom: bannerSelection.source === 'custom',
+                hasDefault: Boolean(imageUrl),
+                hasGlobal: bannerSelection.source === 'global',
+                serverId: server?.id || null,
+            });
+        }
+    }, [album.id, bannerSelection.source, bannerSource, imageUrl, server?.id]);
 
-    const handlePlay = (type: Play) => {
+    const handlePlay = (e: MouseEvent<HTMLButtonElement>) => {
+        e.preventDefault();
+        e.stopPropagation();
         if (!server?.id) return;
-        addToQueueByFetch(server.id, [album.id], LibraryItem.ALBUM, type);
+        addToQueueByFetch(server.id, [album.id], LibraryItem.ALBUM, Play.NOW);
     };
 
-    const metadataItems = useMemo(() => {
-        return [
-            ...(album.genres?.slice(0, 2).map((genre) => genre.name) || []),
-            album.releaseYear ? album.releaseYear.toString() : null,
+    const handleToggleFavorite = (e: MouseEvent<HTMLButtonElement>) => {
+        e.preventDefault();
+        e.stopPropagation();
+        if (!server?.id) return;
+        if (album.userFavorite) {
+            deleteFavoriteMutation.mutate({
+                apiClientProps: { serverId: server.id },
+                query: { id: [album.id], type: LibraryItem.ALBUM },
+            });
+        } else {
+            createFavoriteMutation.mutate({
+                apiClientProps: { serverId: server.id },
+                query: { id: [album.id], type: LibraryItem.ALBUM },
+            });
+        }
+    };
+
+    const subtitleText = useMemo(() => {
+        const parts = [
+            album.albumArtistName || null,
+            album.releaseYear ? String(album.releaseYear) : null,
         ].filter(Boolean);
-    }, [album]);
+        return parts.join('  •  ');
+    }, [album.albumArtistName, album.releaseYear]);
+
+    const albumDetailTo = generatePath(AppRoute.LIBRARY_ALBUMS_DETAIL, {
+        albumId: album.id,
+    });
 
     return (
-        <div className={styles.carouselItem}>
-            {imageUrl && (
-                <div
-                    className={styles.blurredBackground}
-                    style={{
-                        backgroundImage: `url(${imageUrl})`,
-                        filter: 'blur(3rem)',
-                    }}
+        <div className={styles.slide}>
+            {selectedBannerUrl ? (
+                <img
+                    alt={album.name}
+                    className={styles.panoramicBg}
+                    key={selectedBannerUrl}
+                    src={selectedBannerUrl}
                 />
+            ) : (
+                <div className={styles.atmosphericGlow} />
             )}
-            <BackgroundOverlay backgroundColor={backgroundColor} opacity={0.7} />
-            <Link
-                className={styles.carouselLink}
-                state={{ item: album }}
-                to={generatePath(AppRoute.LIBRARY_ALBUMS_DETAIL, {
-                    albumId: album.id,
-                })}
-            >
-                <div className={styles.content}>
-                    <div className={styles.imageSection}>
-                        <ItemImage
-                            blurHash={album.blurHash}
-                            className={styles.albumImage}
-                            containerClassName={styles.albumImageContainer}
-                            dominantColor={album.dominantColor}
-                            enableDebounce={false}
-                            enableViewport={false}
-                            explicitStatus={album.explicitStatus}
-                            fetchPriority="high"
-                            id={album.imageId}
-                            itemType={LibraryItem.ALBUM}
-                            thumbHash={album.thumbHash}
-                            type="itemCard"
-                        />
-                        <div className={styles.playButtonOverlay}>
-                            <PlayButtonGroup onPlay={handlePlay} />
-                        </div>
-                    </div>
 
-                    <div className={styles.metadataSection}>
-                        <Stack gap="sm">
-                            <TextTitle
-                                className={styles.title}
-                                fw={900}
-                                lh={1.1}
-                                order={1}
-                                style={{ fontSize: calculateTitleSize(album.name) }}
-                                ta="left"
-                            >
-                                {album.name}
-                            </TextTitle>
-                            {album.albumArtistName && (
-                                <TextTitle
-                                    className={styles.title}
-                                    fw={700}
-                                    lh={1.1}
-                                    order={5}
-                                    ta="left"
-                                >
-                                    {album.albumArtistName}
-                                </TextTitle>
-                            )}
-                            <Group gap="xs" justify="flex-start" wrap="wrap">
-                                {metadataItems.map((item, index) => (
-                                    <Text
-                                        className={styles.title}
-                                        fw={600}
-                                        key={`metadata-${item}`}
-                                        size="sm"
-                                    >
-                                        {item}
-                                        {index < metadataItems.length - 1 && <Separator />}
-                                    </Text>
-                                ))}
-                            </Group>
-                        </Stack>
-                    </div>
+            <div className={styles.gradientScrim} />
+
+            <Tooltip label={t('page.home.customizeBanner')} openDelay={250}>
+                <button
+                    aria-label={t('page.home.customizeBanner')}
+                    className={styles.customizeButton}
+                    onClick={() => {
+                        setModalOpen(true);
+                        openBannerCustomizeModal(album, imageUrl, () => setModalOpen(false));
+                    }}
+                    type="button"
+                >
+                    <Icon icon="uploadImage" size="sm" />
+                    <span>{t('common.edit')}</span>
+                </button>
+            </Tooltip>
+
+            <div className={styles.content}>
+                <span className={styles.eyebrow}>{t('page.home.featuredAlbum')}</span>
+                <h1 className={styles.title}>{album.name}</h1>
+                {subtitleText && <p className={styles.subtitle}>{subtitleText}</p>}
+
+                <div className={styles.actionsRow}>
+                    <button className={styles.playButton} onClick={handlePlay} type="button">
+                        <Icon fill="inherit" icon="mediaPlay" size="sm" />
+                        <span>{t('player.play')}</span>
+                    </button>
+
+                    <Link
+                        className={styles.viewAlbumLink}
+                        state={{ item: album }}
+                        to={albumDetailTo}
+                    >
+                        <Icon icon="album" size="sm" />
+                        <span>{t('page.home.viewAlbum')}</span>
+                    </Link>
+
+                    <Tooltip
+                        label={album.userFavorite ? t('player.unfavorite') : t('player.favorite')}
+                        openDelay={250}
+                    >
+                        <button
+                            aria-label={
+                                album.userFavorite ? t('player.unfavorite') : t('player.favorite')
+                            }
+                            aria-pressed={Boolean(album.userFavorite)}
+                            className={clsx(styles.favoriteButton, {
+                                [styles.favoriteActive]: album.userFavorite,
+                            })}
+                            onClick={handleToggleFavorite}
+                            type="button"
+                        >
+                            <Icon
+                                fill={album.userFavorite ? 'primary' : undefined}
+                                icon="favorite"
+                                size="md"
+                            />
+                        </button>
+                    </Tooltip>
                 </div>
-            </Link>
+            </div>
         </div>
     );
 };
 
 export const SingleFeatureCarousel = ({ data, onNearEnd }: SingleFeatureCarouselProps) => {
+    const { t } = useTranslation();
     const [currentIndex, setCurrentIndex] = useState(0);
-    const directionRef = useRef<{ isNext: boolean }>({ isNext: true });
-    const { ref: containerRef } = useContainerQuery({
-        '2xl': 1920,
-        '3xl': 2560,
-        lg: 1024,
-        md: 768,
-        sm: 640,
-        xl: 1440,
-    });
+    const wheelCooldownRef = useRef(0);
+    const isModalOpen = useBannerModalOpen();
 
-    // Check if we're near the end and trigger loading more
     useEffect(() => {
         if (!data || !onNearEnd) return;
         const remainingItems = data.length - currentIndex;
-        // Trigger when we have less than 3 items remaining
         if (remainingItems < 3) {
             onNearEnd();
         }
     }, [data, currentIndex, onNearEnd]);
 
-    // useEffect(() => {
-    //     if (!data || data.length <= 1 || isPaused) {
-    //         if (intervalRef.current) {
-    //             clearInterval(intervalRef.current);
-    //             intervalRef.current = null;
-    //         }
-    //         return;
-    //     }
-
-    //     if (intervalRef.current) {
-    //         clearInterval(intervalRef.current);
-    //     }
-
-    //     intervalRef.current = setInterval(() => {
-    //         setCurrentIndex((prev) => (prev + 1) % data.length);
-    //         directionRef.current = { isNext: true };
-    //     }, CAROUSEL_AUTOPLAY_INTERVAL);
-
-    //     return () => {
-    //         if (intervalRef.current) {
-    //             clearInterval(intervalRef.current);
-    //             intervalRef.current = null;
-    //         }
-    //     };
-    // }, [data, isPaused, intervalKey]);
+    useEffect(() => {
+        if (data && currentIndex >= data.length && data.length > 0) {
+            setCurrentIndex(0);
+        }
+    }, [currentIndex, data]);
 
     const handleNext = useCallback(
         (e?: MouseEvent<HTMLButtonElement>) => {
             e?.preventDefault();
             e?.stopPropagation();
-            if (!data) return;
-            directionRef.current = { isNext: true };
+            if (!data || data.length === 0) return;
             setCurrentIndex((prev) => (prev + 1) % data.length);
-            // setIntervalKey((prev) => prev + 1);
         },
         [data],
     );
@@ -240,117 +213,103 @@ export const SingleFeatureCarousel = ({ data, onNearEnd }: SingleFeatureCarousel
         (e?: MouseEvent<HTMLButtonElement>) => {
             e?.preventDefault();
             e?.stopPropagation();
-            if (!data) return;
-            directionRef.current = { isNext: false };
+            if (!data || data.length === 0) return;
             setCurrentIndex((prev) => (prev - 1 + data.length) % data.length);
-            // setIntervalKey((prev) => prev + 1);
         },
         [data],
     );
 
-    const canNavigate = data && data.length > 1;
-
-    const wheelCooldownRef = useRef(0);
-    const wheelThreshold = 10;
-    const wheelCooldownMs = 250;
-
     const handleWheel = useCallback(
         (event: React.WheelEvent<HTMLDivElement>) => {
-            if (!canNavigate || !data) {
-                return;
-            }
-
-            if (!event.shiftKey) {
-                return;
-            }
-
+            if (!data || data.length <= 1 || !event.shiftKey) return;
             const now = Date.now();
-            const elapsed = now - wheelCooldownRef.current;
-
-            const horizontalDelta = Math.abs(event.deltaY);
-
-            if (horizontalDelta < wheelThreshold || elapsed < wheelCooldownMs) {
-                return;
-            }
-
+            if (Math.abs(event.deltaY) < 10 || now - wheelCooldownRef.current < 250) return;
+            wheelCooldownRef.current = now;
             if (event.deltaY > 0) {
-                wheelCooldownRef.current = now;
                 handleNext();
-            } else if (event.deltaY < 0) {
-                wheelCooldownRef.current = now;
+            } else {
                 handlePrevious();
             }
         },
-        [canNavigate, data, handleNext, handlePrevious, wheelCooldownMs, wheelThreshold],
+        [data, handleNext, handlePrevious],
     );
+
+    useEffect(() => {
+        if (!data || data.length <= 1 || isModalOpen) return;
+
+        const intervalId = window.setInterval(() => {
+            setCurrentIndex((prev) => (prev + 1) % data.length);
+        }, 6000);
+
+        return () => window.clearInterval(intervalId);
+    }, [currentIndex, data, isModalOpen]);
 
     if (!data || data.length === 0) {
         return null;
     }
 
-    const currentAlbum = data[currentIndex];
+    const safeIndex = Math.min(currentIndex, data.length - 1);
+    const currentAlbum = data[safeIndex];
+    const dotCount = Math.min(data.length, MAX_DOTS);
+    const windowStart = Math.max(
+        0,
+        Math.min(safeIndex - Math.floor(dotCount / 2), data.length - dotCount),
+    );
 
     return (
-        <div
-            className={`${styles.carouselContainer} ${styles.singleCarouselContainer}`}
-            // onMouseEnter={() => setIsPaused(true)}
-            // onMouseLeave={() => setIsPaused(false)}
+        <section
+            aria-label={t('page.home.featuredAlbum')}
+            className={styles.heroWrapper}
             onWheel={handleWheel}
-            ref={containerRef}
         >
-            <AnimatePresence initial={false} mode="popLayout">
+            <AnimatePresence initial={false} mode="wait">
                 <motion.div
-                    animate="animate"
-                    className={styles.carousel}
-                    exit="exit"
-                    initial="initial"
-                    key={`carousel-${currentIndex}`}
-                    style={{ '--items-per-row': 1 } as React.CSSProperties}
-                    variants={containerVariants}
+                    animate={{ opacity: 1 }}
+                    exit={{ opacity: 0 }}
+                    initial={{ opacity: 0 }}
+                    key={`hero-${currentAlbum.id}-${safeIndex}`}
+                    transition={{ duration: 0.22, ease: 'easeOut' }}
                 >
-                    <motion.div
-                        key={`item-${currentAlbum.id}-${currentIndex}`}
-                        variants={itemVariants}
-                    >
-                        <CarouselItem album={currentAlbum} />
-                    </motion.div>
+                    <HeroSlide album={currentAlbum} />
                 </motion.div>
             </AnimatePresence>
 
             {data.length > 1 && (
                 <>
-                    <ActionIcon
+                    <button
+                        aria-label={t('player.previous')}
                         className={styles.navArrowLeft}
-                        icon="arrowLeftS"
-                        iconProps={{ size: 'xl' }}
                         onClick={handlePrevious}
-                        radius="50%"
-                        size="md"
-                        styles={{
-                            icon: {
-                                color: 'white',
-                                fill: 'white',
-                            },
-                        }}
-                        variant="subtle"
-                    />
-                    <ActionIcon
+                        type="button"
+                    >
+                        <Icon icon="arrowLeftS" size="lg" />
+                    </button>
+                    <button
+                        aria-label={t('player.next')}
                         className={styles.navArrowRight}
-                        icon="arrowRightS"
-                        iconProps={{ size: 'xl' }}
                         onClick={handleNext}
-                        radius="50%"
-                        size="md"
-                        styles={{
-                            icon: {
-                                color: 'white',
-                                fill: 'white',
-                            },
-                        }}
-                        variant="subtle"
-                    />
+                        type="button"
+                    >
+                        <Icon icon="arrowRightS" size="lg" />
+                    </button>
+
+                    <div className={styles.pagination}>
+                        {Array.from({ length: dotCount }, (_, offset) => {
+                            const slideIdx = windowStart + offset;
+                            const isActive = slideIdx === safeIndex;
+                            return (
+                                <button
+                                    aria-label={`${t('page.home.featuredAlbum')} ${slideIdx + 1}`}
+                                    className={clsx(styles.dot, { [styles.dotActive]: isActive })}
+                                    key={`dot-${slideIdx}`}
+                                    onClick={() => setCurrentIndex(slideIdx)}
+                                    type="button"
+                                />
+                            );
+                        })}
+                    </div>
                 </>
             )}
-        </div>
+        </section>
     );
 };

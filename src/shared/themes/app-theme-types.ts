@@ -7,6 +7,7 @@ export enum AppTheme {
     AYU_LIGHT = 'ayuLight',
     CATPPUCCIN_LATTE = 'catppuccinLatte',
     CATPPUCCIN_MOCHA = 'catppuccinMocha',
+    CIEL_NIGHT = 'cielNight',
     DEFAULT_DARK = 'defaultDark',
     DEFAULT_LIGHT = 'defaultLight',
     DRACULA = 'dracula',

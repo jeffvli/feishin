@@ -180,7 +180,7 @@ export default class MenuBuilder {
             submenu: [
                 {
                     click: this.showMainWindow,
-                    label: 'Show Feishin',
+                    label: 'Show CIEL Manas Music',
                 },
             ],
         };
@@ -309,7 +309,7 @@ export default class MenuBuilder {
             submenu: [
                 {
                     click() {
-                        shell.openExternal('https://github.com/jeffvli/feishin');
+                        shell.openExternal('https://github.com/jeffvli/feishin'); // upstream base project
                     },
                     label: 'Learn More',
                 },
@@ -426,7 +426,7 @@ export default class MenuBuilder {
                 submenu: [
                     {
                         click() {
-                            shell.openExternal('https://github.com/jeffvli/feishin');
+                            shell.openExternal('https://github.com/jeffvli/feishin'); // upstream base project
                         },
                         label: 'Learn More',
                     },

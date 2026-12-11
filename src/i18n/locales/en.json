@@ -659,7 +659,17 @@
             "recentlyPlayed": "Recently played",
             "recentlyReleased": "Recently released",
             "title": "$t(common.home)",
-            "playlists": "Playlists"
+            "playlists": "Playlists",
+            "bannerImageUrl": "Image URL or upload local image",
+            "bannerReset": "Reset to album cover",
+            "bannerSave": "Save banner",
+            "bannerUpload": "Choose image",
+            "customizeBanner": "Customize panoramic banner",
+            "exploreLibrary": "Explore library",
+            "featuredAlbum": "FEATURED ALBUM",
+            "listenAgainEmpty": "No recent playback history yet. Play an album or explore your library to see it here.",
+            "viewAlbum": "View album",
+            "viewAll": "View all"
         },
         "itemDetail": {
             "tagConfiguration": "Tag configuration",
@@ -745,6 +755,11 @@
             "artistTracks": "Tracks by {{artist}}",
             "genreTracks": "\"{{genre}}\" $t(entity.track, {\"count\": 2})",
             "title": "$t(entity.track, {\"count\": 2})"
+        },
+        "topBar": {
+            "account": "Account & Server",
+            "notifications": "Notifications",
+            "searchPlaceholder": "Search your library..."
         }
     },
     "player": {

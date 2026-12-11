@@ -7,6 +7,7 @@ import { ayuDark } from '/@/shared/themes/ayu-dark/ayu-dark';
 import { ayuLight } from '/@/shared/themes/ayu-light/ayu-light';
 import { catppuccinLatte } from '/@/shared/themes/catppuccin-latte/catppuccin-latte';
 import { catppuccinMocha } from '/@/shared/themes/catppuccin-mocha/catppuccin-mocha';
+import { cielNight } from '/@/shared/themes/ciel-night/ciel-night';
 import { defaultTheme } from '/@/shared/themes/default';
 import { defaultDark } from '/@/shared/themes/default-dark/default-dark';
 import { defaultLight } from '/@/shared/themes/default-light/default-light';
@@ -42,6 +43,7 @@ export const appTheme: Record<AppTheme, AppThemeConfiguration> = {
     [AppTheme.AYU_LIGHT]: ayuLight,
     [AppTheme.CATPPUCCIN_LATTE]: catppuccinLatte,
     [AppTheme.CATPPUCCIN_MOCHA]: catppuccinMocha,
+    [AppTheme.CIEL_NIGHT]: cielNight,
     [AppTheme.DEFAULT_DARK]: defaultDark,
     [AppTheme.DEFAULT_LIGHT]: defaultLight,
     [AppTheme.DRACULA]: dracula,

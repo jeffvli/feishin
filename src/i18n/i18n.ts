@@ -299,6 +299,7 @@ i18n.use(lowerCasePostProcessor)
         interpolation: {
             escapeValue: false, // react already safes from xss
         },
+        lng: 'es',
         resources,
     });
 

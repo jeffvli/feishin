@@ -1,5 +1,5 @@
-appId: org.jeffvli.feishin
-productName: Feishin
+appId: org.ciel.manas-music
+productName: CIEL Manas Music
 artifactName: ${productName}-${version}-${os}-${arch}.${ext}
 electronVersion: 43.7.0
 directories:
@@ -62,6 +62,14 @@ linux:
         - tar.xz
     category: AudioVideo;Audio;Player
     icon: assets/icons/icon.png
+    executableName: ciel-manas-music
+    syncDesktopName: true
+    desktop:
+        entry:
+            Name: CIEL Manas Music
+            Comment: Reproductor de música CIEL Manas (Navidrome/Subsonic/Jellyfin)
+            StartupWMClass: CIEL Manas Music
+            Categories: AudioVideo;Audio;Player;
     artifactName: ${productName}-${os}-${arch}.${ext}
 
 toolsets:
@@ -71,7 +79,7 @@ npmRebuild: false
 afterAllArtifactBuild: scripts/after-all-artifact-build.mjs
 publish:
     provider: github
-    owner: jeffvli
-    repo: feishin
+    owner: codelewix
+    repo: CIEL-Manas-Music
     channel: latest
     releaseType: draft

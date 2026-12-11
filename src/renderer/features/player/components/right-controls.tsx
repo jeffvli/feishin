@@ -15,8 +15,6 @@ import {
     ListConfigTable,
 } from '/@/renderer/features/shared/components/list-config-menu';
 import { useSetRating } from '/@/renderer/features/shared/hooks/use-set-rating';
-import { useCreateFavorite } from '/@/renderer/features/shared/mutations/create-favorite-mutation';
-import { useDeleteFavorite } from '/@/renderer/features/shared/mutations/delete-favorite-mutation';
 import { useHotkeys } from '/@/renderer/hooks/use-hotkeys';
 import {
     AUTO_DJ_MODE,
@@ -29,13 +27,11 @@ import {
     useHotkeySettings,
     usePlaybackSettings,
     usePlaybackType,
-    usePlayerData,
     usePlayerMuted,
     usePlayerSong,
     usePlayerVolume,
     useSetFullScreenPlayerStore,
     useSettingsStoreActions,
-    useShowFavorites,
     useShowRatings,
     useSidebarRightExpanded,
     useSideQueueType,
@@ -59,7 +55,7 @@ import { Stack } from '/@/shared/components/stack/stack';
 import { useMediaQuery } from '/@/shared/hooks/use-media-query';
 import { useThrottledCallback } from '/@/shared/hooks/use-throttled-callback';
 import { useThrottledValue } from '/@/shared/hooks/use-throttled-value';
-import { LibraryItem, QueueSong, ServerType } from '/@/shared/types/domain-types';
+import { LibraryItem, ServerType } from '/@/shared/types/domain-types';
 import { PlayerType } from '/@/shared/types/types';
 
 const calculateVolumeUp = (volume: number, volumeWheelStep: number) => {
@@ -87,25 +83,54 @@ const calculateVolumeDown = (volume: number, volumeWheelStep: number) => {
 
 export const RightControls = () => {
     const showRatings = useShowRatings();
-    const showFavorites = useShowFavorites();
     const playbackType = usePlaybackType();
+    const isCompactDesktop = useMediaQuery('(max-width: 1220px)');
+
     return (
-        <Flex align="flex-end" direction="column" h="100%" px="1rem" py="0.5rem">
-            <Group h="calc(100% / 3)">
-                {showRatings && <RatingButton />}
-                <AutoDJButton />
-            </Group>
-            <Group align="center" gap="xs" wrap="nowrap">
-                <DlnaCastButton />
-                <SleepTimerButton />
+        <Flex
+            align="center"
+            h="100%"
+            justify="flex-end"
+            px={isCompactDesktop ? '0.75rem' : '1.25rem'}
+        >
+            <Group align="center" gap={isCompactDesktop ? 4 : 'xs'} wrap="nowrap">
+                {showRatings && !isCompactDesktop && <RatingButton />}
+                {!isCompactDesktop && <AutoDJButton />}
+                <QueueButton />
                 <PlayerConfig />
                 <LyricsButton />
-                {showFavorites && <FavoriteButton />}
-                <QueueButton />
+                {!isCompactDesktop && <DlnaCastButton />}
+                {!isCompactDesktop && <SleepTimerButton />}
                 {playbackType === PlayerType.DLNA ? <DlnaVolumeButton /> : <VolumeButton />}
+                <FullscreenButton />
             </Group>
-            <Group h="calc(100% / 3)" />
         </Flex>
+    );
+};
+
+const FullscreenButton = () => {
+    const { t } = useTranslation();
+    const { expanded: isFullScreenPlayerExpanded } = useFullScreenPlayerStore();
+    const setFullScreenPlayerStore = useSetFullScreenPlayerStore();
+
+    return (
+        <ActionIcon
+            icon={isFullScreenPlayerExpanded ? 'shrink' : 'expand'}
+            iconProps={{
+                color: isFullScreenPlayerExpanded ? 'primary' : undefined,
+                size: 'md',
+            }}
+            onClick={(e) => {
+                e.stopPropagation();
+                setFullScreenPlayerStore({ expanded: !isFullScreenPlayerExpanded });
+            }}
+            size="sm"
+            tooltip={{
+                label: t('player.toggleFullscreenPlayer'),
+                openDelay: 0,
+            }}
+            variant="subtle"
+        />
     );
 };
 
@@ -415,94 +440,6 @@ const LyricsButton = () => {
             variant="subtle"
         />
     );
-};
-
-const FavoriteButton = () => {
-    const currentSong = usePlayerSong();
-    const { bindings } = useHotkeySettings();
-    const addToFavoritesMutation = useCreateFavorite({});
-    const removeFromFavoritesMutation = useDeleteFavorite({});
-    const handleAddToFavorites = (song: QueueSong | undefined) => {
-        if (!song?.id) return;
-        addToFavoritesMutation.mutate({
-            apiClientProps: { serverId: song._serverId || '' },
-            query: { id: [song.id], type: LibraryItem.SONG },
-        });
-    };
-    const handleRemoveFromFavorites = (song: QueueSong | undefined) => {
-        if (!song?.id) return;
-        removeFromFavoritesMutation.mutate({
-            apiClientProps: { serverId: song._serverId || '' },
-            query: { id: [song.id], type: LibraryItem.SONG },
-        });
-    };
-    const handleToggleFavorite = (song: QueueSong | undefined) => {
-        if (!song?.id) return;
-        song.userFavorite ? handleRemoveFromFavorites(song) : handleAddToFavorites(song);
-    };
-    useFavoritePreviousSongHotkeys({
-        handleAddToFavorites,
-        handleRemoveFromFavorites,
-        handleToggleFavorite,
-    });
-    useHotkeys([
-        [
-            bindings.favoriteCurrentAdd.isGlobal ? '' : bindings.favoriteCurrentAdd.hotkey,
-            () => handleAddToFavorites(currentSong),
-        ],
-        [
-            bindings.favoriteCurrentRemove.isGlobal ? '' : bindings.favoriteCurrentRemove.hotkey,
-            () => handleRemoveFromFavorites(currentSong),
-        ],
-        [
-            bindings.favoriteCurrentToggle.isGlobal ? '' : bindings.favoriteCurrentToggle.hotkey,
-            () => handleToggleFavorite(currentSong),
-        ],
-    ]);
-    return (
-        <ActionIcon
-            icon="favorite"
-            iconProps={{ fill: currentSong?.userFavorite ? 'primary' : undefined, size: 'lg' }}
-            onClick={(e) => {
-                e.stopPropagation();
-                handleToggleFavorite(currentSong);
-            }}
-            size="sm"
-            tooltip={{
-                label: currentSong?.userFavorite ? t('player.unfavorite') : t('player.favorite'),
-                openDelay: 0,
-            }}
-            variant="subtle"
-        />
-    );
-};
-
-const useFavoritePreviousSongHotkeys = ({
-    handleAddToFavorites,
-    handleRemoveFromFavorites,
-    handleToggleFavorite,
-}: {
-    handleAddToFavorites: (song: QueueSong | undefined) => void;
-    handleRemoveFromFavorites: (song: QueueSong | undefined) => void;
-    handleToggleFavorite: (song: QueueSong | undefined) => void;
-}) => {
-    const { bindings } = useHotkeySettings();
-    const { previousSong } = usePlayerData();
-    useHotkeys([
-        [
-            bindings.favoritePreviousAdd.isGlobal ? '' : bindings.favoritePreviousAdd.hotkey,
-            () => handleAddToFavorites(previousSong),
-        ],
-        [
-            bindings.favoritePreviousRemove.isGlobal ? '' : bindings.favoritePreviousRemove.hotkey,
-            () => handleRemoveFromFavorites(previousSong),
-        ],
-        [
-            bindings.favoritePreviousToggle.isGlobal ? '' : bindings.favoritePreviousToggle.hotkey,
-            () => handleToggleFavorite(previousSong),
-        ],
-    ]);
-    return null;
 };
 
 const RatingButton = () => {

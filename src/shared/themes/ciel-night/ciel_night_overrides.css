@@ -1,0 +1,79 @@
+/* stylelint-disable selector-class-pattern */
+:root[data-theme='cielNight'] {
+    --ciel-bg-deep: #080d18;
+    --ciel-bg-sidebar: #0b1220;
+    --ciel-bg-main: #080d18;
+    --ciel-bg-surface: #111b2b;
+    --ciel-bg-surface-hover: #1c3048;
+    --ciel-border-subtle: rgb(255 255 255 / 8%);
+    --ciel-border-strong: rgb(255 255 255 / 14%);
+    --ciel-accent: #4c9dcb;
+    --ciel-accent-hover: #6bb3da;
+    --ciel-accent-muted: rgb(76 157 203 / 16%);
+    --theme-colors-primary: #4c9dcb;
+    --theme-colors-primary-filled: #4c9dcb;
+    --theme-colors-primary-filled-hover: #6bb3da;
+}
+
+.fs-main-content-module-main-content-body {
+    background: #080d18;
+}
+
+.fs-sidebar-module-container {
+    background: #0b1220;
+    border-right: 1px solid var(--ciel-border-subtle);
+}
+
+.fs-player-bar-module-container {
+    background: rgb(11 18 32 / 96%) !important;
+    border-top: 1px solid var(--ciel-border-subtle);
+    backdrop-filter: blur(14px);
+}
+
+.fs-item-card-module-image-container {
+    border-radius: 12px !important;
+    box-shadow: 0 8px 18px rgb(0 0 0 / 30%);
+}
+
+.fs-item-card-controls-module-container {
+    background: rgb(8 13 24 / 60%);
+    border-radius: 12px;
+    backdrop-filter: blur(4px);
+}
+
+.fs-modal-module-content,
+.fs-select-module-dropdown,
+.fs-popover-module-dropdown,
+.fs-dialog-module-root,
+.fs-context-menu-module-content,
+.fs-dropdown-menu-module-menu-dropdown {
+    background: rgb(17 27 43 / 97%) !important;
+    border: 1px solid var(--ciel-border-subtle);
+    border-radius: 12px;
+    box-shadow: 0 16px 40px rgb(0 0 0 / 45%);
+    backdrop-filter: blur(14px);
+}
+
+.fs-modal-module-header {
+    background: rgb(17 27 43 / 98%) !important;
+    border-bottom: 1px solid var(--ciel-border-subtle);
+}
+
+.fs-left-controls-module-playerbar-image {
+    border-radius: 8px !important;
+}
+
+.fs-playerbar-slider-module-bar {
+    background: #4c9dcb !important;
+}
+
+.fs-playerbar-slider-module-thumb {
+    background-color: #e7edf5 !important;
+    border: 2px solid #4c9dcb !important;
+    box-shadow: 0 0 0 2px rgb(76 157 203 / 18%);
+    opacity: 1 !important;
+}
+
+.mantine-Slider-track::before {
+    background-color: rgb(255 255 255 / 14%);
+}

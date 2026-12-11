@@ -1,5 +1,6 @@
 import { useSuspenseInfiniteQuery } from '@tanstack/react-query';
 import { Suspense, useCallback, useMemo } from 'react';
+import { LinkProps } from 'react-router';
 
 import { api } from '/@/renderer/api';
 import { queryKeys } from '/@/renderer/api/query-keys';
@@ -27,10 +28,11 @@ interface PlaylistCarouselProps {
     enableRefresh?: boolean;
     query?: Partial<Omit<PlaylistListQuery, 'startIndex'>>;
     title: React.ReactNode | string;
+    viewAllTo?: LinkProps['to'];
 }
 
 const BasePlaylistInfiniteCarousel = (props: PlaylistCarouselProps & { rows: DataRow[] }) => {
-    const { containerQuery, enableRefresh, query: additionalQuery, title } = props;
+    const { containerQuery, enableRefresh, query: additionalQuery, title, viewAllTo } = props;
     const {
         data: playlists,
         fetchNextPage,
@@ -90,6 +92,7 @@ const BasePlaylistInfiniteCarousel = (props: PlaylistCarouselProps & { rows: Dat
             placeholderItemType={LibraryItem.PLAYLIST}
             placeholderRows={props.rows}
             title={title}
+            viewAllTo={viewAllTo}
         />
     );
 };

@@ -37,13 +37,26 @@
 }
 
 .main {
-    background: var(--theme-colors-foreground) !important;
+    width: 40px !important;
+    min-width: 40px !important;
+    height: 40px !important;
+    min-height: 40px !important;
+    background: #e7edf5 !important;
     border-radius: 50%;
+    box-shadow: 0 4px 18px rgb(255 255 255 / 22%);
+    transition:
+        transform 0.16s ease,
+        box-shadow 0.16s ease;
+
+    &:hover {
+        box-shadow: 0 6px 20px rgb(76 157 203 / 28%);
+        transform: scale(1.06);
+    }
 
     svg {
         display: flex;
-        color: var(--theme-colors-background);
-        fill: var(--theme-colors-background);
+        color: #080d18;
+        fill: #080d18;
     }
 }
 

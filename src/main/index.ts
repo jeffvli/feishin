@@ -342,7 +342,7 @@ function createGithubUpdaterInstance(
 }
 
 protocol.registerSchemesAsPrivileged([
-    { privileges: { bypassCSP: true, corsEnabled: true }, scheme: 'feishin' },
+    { privileges: { bypassCSP: true, corsEnabled: true }, scheme: 'ciel-manas-music' },
 ]);
 
 process.on('uncaughtException', (error: any) => {
@@ -396,9 +396,8 @@ if (process.env.NODE_ENV === 'production') {
 const isDevelopment = process.env.NODE_ENV === 'development' || process.env.DEBUG_PROD === 'true';
 
 if (isDevelopment) {
-    import('electron-debug').then((electronDebug) => {
-        electronDebug.default();
-    });
+    // DevTools remain available manually (Ctrl+Shift+I / IPC), but never auto-open.
+    // electron-debug is intentionally not used because it opens DevTools on startup.
 }
 
 const installExtensions = async () => {
@@ -420,12 +419,12 @@ const installExtensions = async () => {
     });
 };
 
-const userDataPath = app.getPath('userData');
-
-if (isDevelopment) {
-    const devUserDataPath = `${userDataPath}-dev`;
-    app.setPath('userData', devUserDataPath);
-}
+// CIEL Manas Music: use an independent profile (never Feishin's profile)
+const appDataPath = app.getPath('appData');
+const cielUserDataPath = isDevelopment
+    ? path.join(appDataPath, 'CIEL-Manas-Music-dev')
+    : path.join(appDataPath, 'CIEL-Manas-Music');
+app.setPath('userData', cielUserDataPath);
 
 const RESOURCES_PATH = app.isPackaged
     ? path.join(path.dirname(app.getAppPath()), 'assets')
@@ -599,7 +598,7 @@ const createTray = () => {
         });
     }
 
-    tray.setToolTip('Feishin');
+    tray.setToolTip('CIEL Manas Music');
     tray.setContextMenu(contextMenu);
 };
 
@@ -855,7 +854,7 @@ async function createWindow(first = true): Promise<void> {
     });
 
     if (isWindows()) {
-        app.setAppUserModelId('org.jeffvli.feishin');
+        app.setAppUserModelId('org.ciel.manas-music');
     }
 
     menuBuilder = new MenuBuilder(mainWindow, showMainWindow);
@@ -897,8 +896,17 @@ async function createWindow(first = true): Promise<void> {
             });
     });
 
-    if (!disableAutoUpdates() && store.get('disable_auto_updates') !== true) {
+    // CIEL Manas Music fork: auto-updater disabled to prevent accidental updates from official Feishin releases.
+    // To re-enable intentionally for this fork only, set DISABLE_AUTO_UPDATES=false AND use a CIEL-specific update feed.
+    const allowForkAutoUpdate = process.env['CIEL_ALLOW_AUTO_UPDATES'] === 'true';
+    if (
+        allowForkAutoUpdate &&
+        !disableAutoUpdates() &&
+        store.get('disable_auto_updates') !== true
+    ) {
         new AppUpdater();
+    } else {
+        log.info('Auto-updater disabled for CIEL Manas Music fork');
     }
 
     const theme = store.get('theme') as TitleTheme | undefined;
@@ -1152,7 +1160,7 @@ if (!singleInstance) {
                 version: packageJson.version,
             });
 
-            protocol.handle('feishin', async () => {
+            protocol.handle('ciel-manas-music', async () => {
                 const filePath = store.get('local_font_path');
                 if (typeof filePath !== 'string') {
                     getMainWindow()?.webContents.send('custom-font-error', filePath);

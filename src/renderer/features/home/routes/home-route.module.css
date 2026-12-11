@@ -1,0 +1,37 @@
+.empty-section {
+    display: flex;
+    flex-direction: column;
+    gap: 0.85rem;
+    width: 100%;
+}
+
+.empty-card {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem;
+    align-items: center;
+    justify-content: space-between;
+    padding: 1.25rem 1.5rem;
+    background: rgb(19 25 48 / 65%);
+    border: 1px dashed rgb(148 163 184 / 24%);
+    border-radius: 14px;
+}
+
+.empty-copy {
+    display: flex;
+    gap: 0.85rem;
+    align-items: center;
+    min-width: 0;
+}
+
+.empty-icon {
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    width: 42px;
+    height: 42px;
+    color: var(--theme-colors-primary);
+    background: rgb(76 157 203 / 14%);
+    border-radius: 12px;
+}

@@ -183,7 +183,7 @@ const BindingActionsSchema = z.enum([
     'listShowPlayingSong',
 ]);
 
-const DiscordDisplayTypeSchema = z.enum(['artist', 'feishin', 'song']);
+const DiscordDisplayTypeSchema = z.enum(['artist', 'feishin', 'ciel', 'song']);
 
 const DiscordLinkTypeSchema = z.enum(['last_fm', 'musicbrainz', 'musicbrainz_last_fm', 'none']);
 
@@ -958,6 +958,7 @@ export enum BindingActions {
 
 export enum DiscordDisplayType {
     ARTIST_NAME = 'artist',
+    CIEL = 'ciel',
     FEISHIN = 'feishin',
     SONG_NAME = 'song',
 }
@@ -1201,7 +1202,7 @@ export const sidebarItems: SidebarItemType[] = [
         route: AppRoute.LIBRARY_ALBUM_ARTISTS,
     },
     {
-        disabled: false,
+        disabled: true,
         id: 'Artists-all',
         label: i18n.t('page.sidebar.artists'),
         route: AppRoute.LIBRARY_ARTISTS,
@@ -1245,13 +1246,13 @@ export const sidebarItems: SidebarItemType[] = [
 ];
 
 const defaultHomeItemOrder: HomeItem[] = [
-    HomeItem.GENRES,
-    HomeItem.RANDOM,
-    HomeItem.RECENTLY_ADDED,
-    HomeItem.RECENTLY_RELEASED,
     HomeItem.RECENTLY_PLAYED,
+    HomeItem.RECENTLY_ADDED,
+    HomeItem.RANDOM,
     HomeItem.MOST_PLAYED,
     HomeItem.PLAYLISTS,
+    HomeItem.RECENTLY_RELEASED,
+    HomeItem.GENRES,
 ];
 
 const homeItems = defaultHomeItemOrder.map((id) => ({
@@ -1331,7 +1332,7 @@ const initialState: SettingsState = {
         type: FontType.BUILT_IN,
     },
     general: {
-        accent: 'rgb(53, 116, 252)',
+        accent: 'rgb(76, 157, 203)',
         albumBackground: false,
         albumBackgroundBlur: 6,
         albumGroupImageSize: 0,
@@ -1370,7 +1371,7 @@ const initialState: SettingsState = {
             sidebar: 400,
             table: 80,
         },
-        language: 'en',
+        language: 'es',
         lastFM: true,
         lastfmApiKey: '',
         listenBrainz: true,
@@ -1409,7 +1410,7 @@ const initialState: SettingsState = {
         showVisualizerInSidebar: true,
         sidebarCollapsedNavigation: true,
         sidebarCollapseShared: false,
-        sidebarImageEnabled: true,
+        sidebarImageEnabled: false,
         sidebarItems,
         sidebarPanelOrder: ['queue', 'lyrics', 'visualizer'],
         sidebarPlaylistFolders: false,
@@ -1429,10 +1430,10 @@ const initialState: SettingsState = {
             skipForwardSeconds: 10,
         },
         spotify: true,
-        theme: AppTheme.DEFAULT_DARK,
-        themeDark: AppTheme.DEFAULT_DARK,
+        theme: AppTheme.CIEL_NIGHT,
+        themeDark: AppTheme.CIEL_NIGHT,
         themeLight: AppTheme.DEFAULT_LIGHT,
-        useThemeAccentColor: false,
+        useThemeAccentColor: true,
         useThemePrimaryShade: true,
         volumeWheelStep: 5,
         volumeWidth: 70,
@@ -2140,7 +2141,7 @@ const initialState: SettingsState = {
         enabled: false,
         password: randomString(8),
         port: 4333,
-        username: 'feishin',
+        username: 'ciel',
     },
     tab: 'general',
     tagEditor: {

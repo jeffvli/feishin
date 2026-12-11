@@ -1,7 +1,7 @@
 .container {
     position: absolute;
     inset: 0;
-    z-index: 200;
+    z-index: 260;
     display: flex;
     justify-content: center;
     isolation: isolate;

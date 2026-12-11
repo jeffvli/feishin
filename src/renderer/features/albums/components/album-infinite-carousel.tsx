@@ -1,5 +1,6 @@
 import { QueryFunctionContext, useSuspenseInfiniteQuery } from '@tanstack/react-query';
-import { Suspense, useCallback, useMemo } from 'react';
+import { ReactNode, Suspense, useCallback, useMemo } from 'react';
+import { LinkProps } from 'react-router';
 
 import { api } from '/@/renderer/api';
 import { queryKeys } from '/@/renderer/api/query-keys';
@@ -24,6 +25,7 @@ import { ItemListKey } from '/@/shared/types/types';
 
 interface AlbumCarouselProps {
     containerQuery?: ReturnType<typeof useGridCarouselContainerQuery>;
+    emptyState?: ReactNode;
     enableRefresh?: boolean;
     excludeIds?: string[];
     query?: Partial<Omit<AlbumListQuery, 'startIndex'>>;
@@ -32,11 +34,13 @@ interface AlbumCarouselProps {
     sortBy: AlbumListSort;
     sortOrder: SortOrder;
     title: React.ReactNode | string;
+    viewAllTo?: LinkProps['to'];
 }
 
 const BaseAlbumInfiniteCarousel = (props: AlbumCarouselProps & { rows: DataRow[] }) => {
     const {
         containerQuery,
+        emptyState,
         enableRefresh,
         excludeIds,
         query: additionalQuery,
@@ -46,6 +50,7 @@ const BaseAlbumInfiniteCarousel = (props: AlbumCarouselProps & { rows: DataRow[]
         sortBy,
         sortOrder,
         title,
+        viewAllTo,
     } = props;
     const {
         data: albums,
@@ -94,7 +99,7 @@ const BaseAlbumInfiniteCarousel = (props: AlbumCarouselProps & { rows: DataRow[]
         : albums?.pages[0]?.items || [];
 
     if (firstPageItems.length === 0) {
-        return null;
+        return emptyState ? <>{emptyState}</> : null;
     }
 
     return (
@@ -112,6 +117,7 @@ const BaseAlbumInfiniteCarousel = (props: AlbumCarouselProps & { rows: DataRow[]
             placeholderRows={rows}
             rowCount={rowCount}
             title={title}
+            viewAllTo={viewAllTo}
         />
     );
 };

@@ -3,16 +3,23 @@
     font-family: var(--theme-content-font-family);
     font-size: var(--theme-font-size-md);
     font-weight: 600;
-
-    &:focus-visible {
-        border: 1px solid var(--theme-colors-primary-filled);
-    }
 }
 
 .root {
+    height: 38px;
     padding-right: var(--theme-spacing-md);
     padding-left: var(--theme-spacing-md);
-    cursor: default;
+    margin-bottom: 2px;
+    cursor: pointer;
+    border-radius: 10px;
+    transition:
+        background-color 0.18s ease,
+        color 0.18s ease;
+
+    &:hover:not(.active) {
+        color: var(--theme-colors-foreground);
+        background: rgb(255 255 255 / 6%);
+    }
 }
 
 .inner {
@@ -34,17 +41,31 @@
     display: flex;
     width: 100%;
     font-size: var(--theme-font-size-md);
-    color: var(--theme-colors-foreground);
-    border: 1px transparent solid;
-    transition: color 0.2s ease-in-out;
+    color: var(--theme-colors-foreground-muted);
+    border: 1px solid transparent;
+    transition:
+        color 0.2s ease-in-out,
+        background 0.2s ease-in-out;
 
     &:focus-visible {
-        border: 1px solid var(--theme-colors-primary-filled);
+        outline: 2px solid var(--theme-colors-foreground);
+        outline-offset: 2px;
     }
 }
 
 .link.active {
-    color: var(--theme-colors-primary-filled);
+    color: var(--theme-colors-background);
+    background: var(--theme-colors-primary);
+    border-color: transparent;
+
+    svg {
+        color: var(--theme-colors-background);
+        fill: var(--theme-colors-background);
+    }
+
+    &:hover {
+        background: var(--theme-colors-primary);
+    }
 }
 
 .link.disabled {

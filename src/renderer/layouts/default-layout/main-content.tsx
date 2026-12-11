@@ -13,6 +13,7 @@ import { FullScreenOverlay } from '/@/renderer/layouts/default-layout/full-scree
 import { FullScreenVisualizerOverlay } from '/@/renderer/layouts/default-layout/full-screen-visualizer-overlay';
 import { LeftSidebar } from '/@/renderer/layouts/default-layout/left-sidebar';
 import { RightSidebar } from '/@/renderer/layouts/default-layout/right-sidebar';
+import { TopBar } from '/@/renderer/layouts/default-layout/top-bar';
 import {
     useAppStore,
     useAppStoreActions,
@@ -217,7 +218,7 @@ export const MainContent = ({ shell }: { shell?: boolean }) => {
                     />
                 </>
             )}
-            <MainContentBody />
+            <MainContentBody shell={shell} />
         </motion.div>
     );
 };
@@ -234,9 +235,10 @@ function GlobalExpandedPanel() {
     );
 }
 
-function MainContentBody() {
+function MainContentBody({ shell }: { shell?: boolean }) {
     return (
         <div className={styles.mainContentBody}>
+            {!shell && <TopBar />}
             <div className={styles.mainContentBodyScroll}>
                 <Suspense fallback={<Spinner container />}>
                     <Outlet />
