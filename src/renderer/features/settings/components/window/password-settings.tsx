@@ -12,7 +12,7 @@ import { Select } from '/@/shared/components/select/select';
 const localSettings = isElectron() ? window.api.localSettings : null;
 
 const PASSWORD_SETTINGS: { label: string; value: string }[] = [
-    { label: 'libsecret', value: 'gnome_libsecret' },
+    { label: 'libsecret', value: 'gnome-libsecret' },
     { label: 'KDE 4 (kwallet4)', value: 'kwallet' },
     { label: 'KDE 5 (kwallet5)', value: 'kwallet5' },
     { label: 'KDE 6 (kwallet6)', value: 'kwallet6' },
@@ -30,7 +30,7 @@ export const PasswordSettings = memo(() => {
                     aria-label={t('setting.passwordStore')}
                     clearable={false}
                     data={PASSWORD_SETTINGS}
-                    defaultValue={settings.passwordStore ?? 'gnome_libsecret'}
+                    defaultValue={settings.passwordStore ?? 'gnome-libsecret'}
                     disabled={!isElectron()}
                     onChange={(e) => {
                         if (!e) return;
