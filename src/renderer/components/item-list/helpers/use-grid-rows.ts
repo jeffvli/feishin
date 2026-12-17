@@ -1,7 +1,8 @@
 import { useMemo } from 'react';
 
 import { type DataRow, getDataRows } from '/@/renderer/components/item-card/item-card';
-import { useSettingsStore } from '/@/renderer/store';
+import { isTableColumnVisible } from '/@/renderer/components/item-list/helpers/parse-table-columns';
+import { useSettingsStore, useShowFavorites, useShowRatings } from '/@/renderer/store';
 import { LibraryItem } from '/@/shared/types/domain-types';
 import { TableColumn } from '/@/shared/types/types';
 import { ItemListKey } from '/@/shared/types/types';
@@ -99,6 +100,8 @@ export const useGridRows = (
     const gridRowsConfig = useSettingsStore((state) =>
         listKey ? state.lists[listKey]?.grid?.rows : undefined,
     );
+    const showFavorites = useShowFavorites();
+    const showRatings = useShowRatings();
 
     const type: 'compact' | 'default' | 'poster' = size === 'compact' ? 'compact' : 'poster';
 
@@ -113,7 +116,11 @@ export const useGridRows = (
         const rowMap = new Map(allRows.map((row) => [row.id, row]));
 
         const configuredRows = gridRowsConfig
-            .filter((config) => config.isEnabled)
+            .filter(
+                (config) =>
+                    config.isEnabled &&
+                    isTableColumnVisible(config.id, { showFavorites, showRatings }),
+            )
             .map((config) => {
                 const rowId = getRowIdFromTableColumn(config.id);
                 const baseRow = rowId ? rowMap.get(rowId) : null;
@@ -127,5 +134,5 @@ export const useGridRows = (
             .filter((row): row is NonNullable<typeof row> => row !== null && row !== undefined);
 
         return configuredRows;
-    }, [itemType, listKey, gridRowsConfig, type]);
+    }, [itemType, listKey, gridRowsConfig, showFavorites, showRatings, type]);
 };
