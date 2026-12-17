@@ -115,25 +115,39 @@ const SIDEBAR_PLAYLIST_MODES = new Set(['compact', 'expanded']);
 const AUTO_DJ_MODES = new Set(['albums', 'songs']);
 const AUTO_DJ_STRATEGIES = new Set(['library_random', 'similar']);
 
-export type EnvSettingsOverrides = DeepPartial<
-    Pick<
-        SettingsState,
-        'autoDJ' | 'css' | 'discord' | 'font' | 'general' | 'lyrics' | 'lyricsDisplay' | 'playback'
-    >
->;
+export type EnvSettingsOverrides = DeepPartial<EnvSettingsRoot>;
 
 type DeepPartial<T> = {
     [P in keyof T]?: T[P] extends object ? DeepPartial<T[P]> : T[P];
 };
 
+type EnvSettingPath<T = EnvSettingsRoot> = {
+    [K in keyof T & string]:
+        | readonly [K, keyof NonNullable<T[K]> & string]
+        | {
+              [K2 in keyof NonNullable<T[K]> & string]: NonNullable<
+                  NonNullable<T[K]>[K2]
+              > extends readonly unknown[]
+                  ? never
+                  : NonNullable<NonNullable<T[K]>[K2]> extends Record<string, unknown>
+                    ? readonly [K, K2, keyof NonNullable<NonNullable<T[K]>[K2]> & string]
+                    : never;
+          }[keyof NonNullable<T[K]> & string];
+}[keyof T & string];
+
 interface EnvSettingSpec {
     enumSet?: Set<string>;
     key: string;
-    path: readonly string[];
+    path: EnvSettingPath;
     skipIfEmpty?: boolean;
     transform?: (raw: string) => unknown;
     type: 'bool' | 'enum' | 'num' | 'string';
 }
+
+type EnvSettingsRoot = Pick<
+    SettingsState,
+    'autoDJ' | 'css' | 'discord' | 'font' | 'general' | 'lyrics' | 'lyricsDisplay' | 'playback'
+>;
 
 function setAtPath(obj: EnvSettingsOverrides, path: readonly string[], value: unknown): void {
     if (path.length < 2) return;
@@ -283,7 +297,7 @@ const ENV_SETTING_SPECS: EnvSettingSpec[] = [
     },
     {
         key: 'FS_GENERAL_SIDEBAR_IMAGE_EXPAND',
-        path: ['general', 'sidebarImageExpand'],
+        path: ['general', 'sidebarImageEnabled'],
         type: 'bool',
     },
     {
