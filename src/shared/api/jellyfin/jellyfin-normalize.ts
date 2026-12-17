@@ -137,7 +137,7 @@ const normalizeSong = (
         _itemType: LibraryItem.SONG,
         _serverId: server?.id || '',
         _serverType: ServerType.JELLYFIN,
-        album: item.Album,
+        album: item.Album ?? null,
         albumArtistName: item.AlbumArtist || '',
         albumArtists: item.AlbumArtists?.map((entry) => ({
             id: entry.Id,
