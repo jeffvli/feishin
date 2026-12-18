@@ -28,10 +28,12 @@ import { NumberInput } from '/@/shared/components/number-input/number-input';
 import { Select } from '/@/shared/components/select/select';
 import { Stack } from '/@/shared/components/stack/stack';
 import { TextInput } from '/@/shared/components/text-input/text-input';
+import { Text } from '/@/shared/components/text/text';
 
 type FilterFieldConfig = {
     label: string;
     type: 'boolean' | 'date' | 'number' | 'string';
+    unit?: string;
     value: PlayerFilterField;
 };
 
@@ -54,6 +56,8 @@ const getFilterFields = (t: (key: string, options?: any) => string): FilterField
     {
         label: t('table.config.label.duration'),
         type: 'number',
+        // Song durations are stored in milliseconds
+        unit: 'ms',
         value: 'duration',
     },
     {
@@ -248,6 +252,9 @@ const FilterValueInput = ({
                 <NumberInput
                     disabled={disabled}
                     onChange={(e) => onChange(Number(e) || 0)}
+                    rightSection={
+                        fieldConfig?.unit ? <Text size="sm">{fieldConfig.unit}</Text> : undefined
+                    }
                     size="sm"
                     value={value !== undefined && value !== null ? Number(value) : undefined}
                     width="30%"
