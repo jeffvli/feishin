@@ -123,7 +123,7 @@
         "remotePassword": "Contraseña del control remoto del servidor",
         "lyricFetchProvider": "Proveedores para buscar letras",
         "language_description": "Establece el idioma de la aplicación ($t(common.restartRequired))",
-        "playbackStyle_optionCrossFade": "Crossfade",
+        "playbackStyle_optionCrossFade": "Fundido cruzado",
         "hotkey_rate3": "Calificar con 3 estrellas",
         "font": "Fuente",
         "replayGainMode_optionTrack": "$t(entity.track, {\"count\": 1})",
@@ -348,7 +348,7 @@
         "playerFilters": "Filtrar las canciones de la cola",
         "playerFilters_description": "Omite la adición de canciones a la cola basado en los siguientes criterios",
         "playerbarSlider_description": "La forma de onda no es recomendable en una conexión a Internet lenta o medida",
-        "autoDJ": "DJ Automático",
+        "autoDJ": "DJ automático",
         "autoDJ_itemCount": "Recuento de elementos",
         "autoDJ_itemCount_description": "El número de elementos que se ha intentado añadir a la cola",
         "autoDJ_timing_description": "El número de canciones restantes en la cola antes de que DJ automático se dispare",
@@ -547,7 +547,7 @@
         "imagePlaceholderPriority_optionBlurhash": "BlurHash",
         "imagePlaceholderPriority_optionThumbhash": "ThumbHash",
         "upNextQueue_description": "Reproducir a continuación añade canciones a la sección Próximamente tras la canción actual, en el orden en que fueron añadidas. Próximamente permanece en su lugar cuando se mezcla o se sustituye la cola. Desactivar para insertar cada canción de Reproducir a continuación directamente tras la canción actual",
-        "upNextQueue": "Cola Próximamente"
+        "upNextQueue": "Cola: a continuación"
     },
     "action": {
         "editPlaylist": "Editar $t(entity.playlist, {\"count\": 1})",
@@ -765,7 +765,7 @@
         "invalidJson": "JSON inválido",
         "serverLockSingleServer": "Solo se permite un servidor cuando el servidor está bloqueado",
         "playbackPausedDueToError": "La reproducción fue pausada debido a un error",
-        "jellyfinQuickConnectDeactivated": "Petición de Conexión rápida expirada",
+        "jellyfinQuickConnectDeactivated": "La petición de Conexión rápida ha caducado",
         "jellyfinQuickConnectNotActive": "Conexión rápida no está activa en este servidor"
     },
     "filter": {
@@ -832,9 +832,9 @@
             "artists": "Artistas",
             "albumArtists": "Artistas del álbum",
             "shared": "Listas de reproducción compartidas",
-            "myLibrary": "Mi Biblioteca",
+            "myLibrary": "Mi biblioteca",
             "favorites": "Favoritos",
-            "radio": "Estaciones de Radio",
+            "radio": "Estaciones de radio",
             "collections": "Colecciones"
         },
         "appMenu": {
@@ -964,7 +964,7 @@
             "updates": "Actualización",
             "cache": "Caché",
             "application": "Aplicación",
-            "queryBuilder": "Generador de Consultas",
+            "queryBuilder": "Generador de consultas",
             "theme": "Tema",
             "controls": "Controles",
             "remote": "Remoto",
@@ -975,9 +975,9 @@
             "transcoding": "Transcodificación",
             "discord": "Discord",
             "sidebar": "Barra lateral",
-            "playerFilters": "Filtros del Reproductor",
+            "playerFilters": "Filtros del reproductor",
             "logger": "Registrador",
-            "lyricsDisplay": "Mostrar Letras",
+            "lyricsDisplay": "Mostrar letras",
             "lyricsTranslation": "Traducción de letras",
             "sharing": "Compartir"
         },
@@ -1112,10 +1112,10 @@
             "ignoreSsl": "Ignorar SSL ($t(common.restartRequired))",
             "ignoreCors": "Ignorar CORS ($t(common.restartRequired))",
             "error_savePassword": "Un error ocurrió cuando se intentó guardar la contraseña",
-            "input_preferInstantMix": "Preferir Mix Instantáneo",
+            "input_preferInstantMix": "Preferir mix instantáneo",
             "input_preferInstantMixDescription": "Usa solo el mix instantáneo para obtener canciones similares. Útil si tienes complementos que modifican este comportamiento",
-            "input_remoteUrl": "URL Pública",
-            "input_preferRemoteUrl": "Preferir URL Pública",
+            "input_remoteUrl": "URL pública",
+            "input_preferRemoteUrl": "Preferir URL pública",
             "input_remoteUrlPlaceholder": "Opcional: URL pública para características externas",
             "input_passwordNoSSO": "La autenticación de proxy inverso (SSO) no está soportada. Solo está soportada la autenticación por usuario/contraseña y la autenticación de Subsonic",
             "input_jellyfinQuickConnect": "Conexión rápida",
@@ -1171,7 +1171,7 @@
             "success": "Enlace de compartición copiado al portapapeles (o pulsa aquí para abrir)",
             "expireInvalid": "La expiración debe ser en el futuro",
             "copyToClipboard": "Copiar al portapapeles: Ctrl+C, enter",
-            "successMustClick": "Compartir creado correctamente. Haz clic aquí para abrir",
+            "successMustClick": "Enlace compartido creado correctamente. Haz clic aquí para abrirlo",
             "setExpiration_description": "Dejar vacío para usar la expiración predeterminada del servidor",
             "setExpiration_serverDefault": "Predeterminado del servidor"
         },
@@ -1253,8 +1253,8 @@
             "size": "Tamaño",
             "codec": "Códecs",
             "owner": "Propietario",
-            "bitDepth": "Profundidad de Bit",
-            "sampleRate": "Frecuencia de Muestreo",
+            "bitDepth": "Profundidad de bits",
+            "sampleRate": "Frecuencia de muestreo",
             "date": "Fecha",
             "year": "Año"
         },
@@ -1295,7 +1295,7 @@
                 "sampleRate": "$t(common.sampleRate)",
                 "titleArtist": "$t(common.title) (artista)",
                 "composer": "Compositor",
-                "albumGroup": "Grupo del Álbum",
+                "albumGroup": "Grupo del álbum",
                 "date": "Fecha",
                 "releaseYear": "Año de lanzamiento"
             },
@@ -1345,7 +1345,7 @@
         }
     },
     "entity": {
-        "smartPlaylist": "$t(entity.playlist, {\"count\": 1}) Inteligente",
+        "smartPlaylist": "$t(entity.playlist, {\"count\": 1}) inteligente",
         "genre_one": "Género",
         "genre_many": "Géneros",
         "genre_other": "Géneros",
@@ -1397,9 +1397,9 @@
         "song_one": "Canción",
         "song_many": "Canciones",
         "song_other": "Canciones",
-        "radioStation_one": "Estación de Radio",
-        "radioStation_many": "Estaciones de Radio",
-        "radioStation_other": "Estaciones de Radio",
+        "radioStation_one": "Estación de radio",
+        "radioStation_many": "Estaciones de radio",
+        "radioStation_other": "Estaciones de radio",
         "radioStationWithCount_one": "{{count}} estación de radio",
         "radioStationWithCount_many": "{{count}} estaciones de radio",
         "radioStationWithCount_other": "{{count}} estaciones de radio"
@@ -1419,16 +1419,16 @@
         },
         "secondary": {
             "audiobook": "Audiolibro",
-            "audioDrama": "Audio Drama",
+            "audioDrama": "Audiodrama",
             "compilation": "Compilación",
             "djMix": "Mezcla del DJ",
-            "fieldRecording": "Grabación de Campo",
+            "fieldRecording": "Grabación de campo",
             "interview": "Entrevista",
             "live": "En vivo",
             "mixtape": "Recopilatorio",
             "remix": "Remix",
             "soundtrack": "Banda sonora",
-            "spokenWord": "Palabra Hablada",
+            "spokenWord": "Palabra hablada",
             "demo": "Demo"
         }
     },
@@ -1652,7 +1652,7 @@
             "failedToAddMessage": "No se puede añadir{{name}}. Podría no estar en el mismo sistema Sonos.",
             "failedToAddTitle": "Error al añadir altavoz",
             "firstSelectedIsCoordinator": "Primero seleccionado = coordinador",
-            "noSonosFound": "Ningún dispositivo Sonos encontrado",
+            "noSonosFound": "No se encontró ningún dispositivo Sonos",
             "refresh": "Actualizar",
             "remove": "Eliminar",
             "searching": "Buscando…",
@@ -1662,7 +1662,7 @@
         "shiftDisconnectHint": "Mantén Shift y pulsa Desconectar para mantener la reproducción en el altavoz",
         "speakerProperties": {
             "bass": "Bajos",
-            "crossfade": "Crossfade",
+            "crossfade": "Fundido cruzado",
             "ledState": "Luz de estado",
             "loadFailed": "No se pudieron cargar las propiedades",
             "loading": "Cargando…",
