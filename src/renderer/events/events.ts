@@ -103,6 +103,7 @@ export type UserFavoriteEventPayload = {
     id: string[];
     itemType: LibraryItem;
     serverId: string;
+    starredAt?: string;
 };
 
 export type UserRatingEventPayload = {

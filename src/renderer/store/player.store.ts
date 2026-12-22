@@ -2401,11 +2401,12 @@ export const usePlayerData = (): PlayerData => {
     );
 };
 
-export const updateQueueFavorites = (ids: string[], favorite: boolean) => {
+export const updateQueueFavorites = (ids: string[], favorite: boolean, starredAt?: string) => {
     usePlayerStoreBase.setState((state) => {
         Object.values(state.queue.songs).forEach((song) => {
             if (ids.includes(song.id)) {
                 song.userFavorite = favorite;
+                if (starredAt) song.starredAt = starredAt;
             }
         });
     });

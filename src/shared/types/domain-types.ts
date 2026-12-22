@@ -445,6 +445,7 @@ export type Song = {
     sampleRate: null | number;
     size: number;
     sortName: string;
+    starredAt: null | string;
     tags: null | Record<string, string[]>;
     thumbHash: null | string;
     trackNumber: number;
