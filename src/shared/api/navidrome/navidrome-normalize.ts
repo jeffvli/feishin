@@ -331,6 +331,7 @@ const normalizeSong = (
         sampleRate: item.sampleRate || null,
         size: item.size,
         sortName: item.orderTitle,
+        starredAt: item.starred ? item.starredAt || null : null,
         tags: item.tags || null,
         thumbHash: item.thumbHash || null,
         trackNumber: item.trackNumber,

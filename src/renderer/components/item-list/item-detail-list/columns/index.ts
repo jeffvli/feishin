@@ -15,6 +15,7 @@ import { CommentColumn } from './comment-column';
 import { ComposerColumn } from './composer-column';
 import { DateAddedColumn } from './date-added-column';
 import { DateColumn } from './date-column';
+import { DateFavoritedColumn } from './date-favorited-column';
 import { DefaultColumn } from './default-column';
 import { DiscNumberColumn } from './disc-number-column';
 import { DurationColumn } from './duration-column';
@@ -56,6 +57,7 @@ const COLUMN_MAP: Partial<Record<TableColumn, CellComponent>> = {
     [TableColumn.COMPOSER]: ComposerColumn,
     [TableColumn.DATE]: DateColumn,
     [TableColumn.DATE_ADDED]: DateAddedColumn,
+    [TableColumn.DATE_FAVORITED]: DateFavoritedColumn,
     [TableColumn.DISC_NUMBER]: DiscNumberColumn,
     [TableColumn.DURATION]: DurationColumn,
     [TableColumn.GENRE]: GenreColumn,
@@ -110,6 +112,7 @@ export {
     ComposerColumn,
     DateAddedColumn,
     DateColumn,
+    DateFavoritedColumn,
     DefaultColumn,
     DiscNumberColumn,
     DurationColumn,

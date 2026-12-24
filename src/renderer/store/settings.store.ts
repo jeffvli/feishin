@@ -2933,10 +2933,24 @@ export const useSettingsStore = createWithEqualityFn<SettingsSlice>()(
                     });
                 }
 
+                if (version < 35) {
+                    for (const key of Object.values(ItemListKey)) {
+                        for (const view of ['table', 'detail'] as const) {
+                            const columns = state.lists[key]?.[view]?.columns;
+                            const column = initialState.lists[key]?.[view]?.columns.find(
+                                (col) => col.id === TableColumn.DATE_FAVORITED,
+                            );
+                            if (columns && column && !columns.some((col) => col.id === column.id)) {
+                                columns.push({ ...column });
+                            }
+                        }
+                    }
+                }
+
                 return persistedState;
             },
             name: 'store_settings',
-            version: 34,
+            version: 35,
         },
     ),
 );

@@ -261,6 +261,7 @@ const ItemTableListColumnBase = (props: ItemTableListColumn) => {
                 );
 
             case TableColumn.DATE_ADDED:
+            case TableColumn.DATE_FAVORITED:
                 return <DateColumn {...props} {...dragProps} controls={controls} type={type} />;
 
             case TableColumn.DURATION:
@@ -1307,6 +1308,9 @@ export const columnLabelMap: Record<TableColumn, ReactNode | string> = {
         postProcess: 'upperCase',
     }) as string,
     [TableColumn.DATE_ADDED]: i18n.t('table.column.dateAdded', {
+        postProcess: 'upperCase',
+    }) as string,
+    [TableColumn.DATE_FAVORITED]: i18n.t('table.column.dateFavorited', {
         postProcess: 'upperCase',
     }) as string,
     [TableColumn.DISC_NUMBER]: (

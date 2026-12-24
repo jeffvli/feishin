@@ -181,6 +181,7 @@ export enum TableColumn {
     COMPOSER = 'composer',
     DATE = 'date',
     DATE_ADDED = 'createdAt',
+    DATE_FAVORITED = 'starredAt',
     DISC_NUMBER = 'discNumber',
     DURATION = 'duration',
     GENRE = 'genres',
