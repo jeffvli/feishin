@@ -332,26 +332,85 @@ const parsePath = (fullPath: string) => {
     };
 };
 
-let authSuccess = true;
-let shouldDelay = false;
-
 const RETRY_DELAY_MS = 1000;
-const MAX_RETRIES = 5;
-
-const waitForResult = async (count = 0): Promise<void> => {
-    return new Promise((resolve) => {
-        if (count === MAX_RETRIES || !shouldDelay) resolve();
-
-        setTimeout(() => {
-            waitForResult(count + 1)
-                .then(resolve)
-                .catch(resolve);
-        }, RETRY_DELAY_MS);
-    });
-};
 
 const limitedFail = debounce(authenticationFailure, RETRY_DELAY_MS);
 const TIMEOUT_ERROR = Error();
+
+let reauthPromise: null | Promise<string> = null;
+
+const isCredentialRejected = (error: unknown) => {
+    if (!isAxiosError(error) || !error.response) {
+        return false;
+    }
+
+    const { status } = error.response;
+
+    return status === 401 || status === 403;
+};
+
+const handleRateLimitedLogin = (currentServer: ServerListItemWithCredential) => {
+    toast.error({
+        message: i18n.t('error.loginRateError') as string,
+        title: i18n.t('error.sessionExpiredError') as string,
+    });
+
+    const serverId = currentServer.id;
+    useAuthStore.getState().actions.updateServer(serverId, {
+        credential: undefined,
+        ndCredential: undefined,
+    });
+    useAuthStore.getState().actions.setCurrentServer(null);
+
+    limitedFail.cancel();
+    throw TIMEOUT_ERROR;
+};
+
+const renewNavidromeSession = (
+    currentServer: ServerListItemWithCredential,
+    password: string,
+): Promise<string> => {
+    if (!reauthPromise) {
+        reauthPromise = (async () => {
+            try {
+                const res = await axios.post(`${currentServer.url}/auth/login`, {
+                    password,
+                    username: currentServer.username,
+                });
+
+                if (res.status === 429) {
+                    handleRateLimitedLogin(currentServer);
+                }
+
+                if (res.status !== 200) {
+                    throw new Error(i18n.t('error.authenticatedFailed') as string);
+                }
+
+                const newCredential = res.data.token;
+                const subsonicCredential = `u=${currentServer.username}&s=${res.data.subsonicSalt}&t=${res.data.subsonicToken}`;
+
+                useAuthStore.getState().actions.updateServer(currentServer.id, {
+                    credential: subsonicCredential,
+                    ndCredential: newCredential,
+                });
+
+                limitedFail.cancel();
+
+                return newCredential as string;
+            } catch (loginError) {
+                if (isAxiosError(loginError) && loginError.response?.status === 429) {
+                    handleRateLimitedLogin(currentServer);
+                }
+
+                throw loginError;
+            }
+        })().finally(() => {
+            reauthPromise = null;
+        });
+    }
+
+    return reauthPromise;
+};
 
 axiosClient.interceptors.response.use(
     (response) => {
@@ -367,8 +426,6 @@ axiosClient.interceptors.response.use(
             }
         }
 
-        authSuccess = true;
-
         return response;
     },
     (error) => {
@@ -379,85 +436,34 @@ axiosClient.interceptors.response.use(
                 return localSettings
                     .passwordGet(currentServer.id)
                     .then(async (password: null | string) => {
-                        authSuccess = false;
-
                         if (password === null) {
                             throw error;
                         }
 
-                        if (shouldDelay) {
-                            await waitForResult();
+                        try {
+                            const newCredential = await renewNavidromeSession(
+                                currentServer,
+                                password,
+                            );
 
-                            // Hopefully the delay was sufficient for authentication.
-                            // Otherwise, it will require manual intervention
-                            if (authSuccess) {
-                                return axiosClient.request(error.config);
+                            error.config.headers['x-nd-authorization'] = `Bearer ${newCredential}`;
+
+                            return axiosClient.request(error.config);
+                        } catch (newError: any) {
+                            if (newError !== TIMEOUT_ERROR) {
+                                console.error('Error when trying to reauthenticate: ', newError);
+
+                                if (isCredentialRejected(newError)) {
+                                    limitedFail(currentServer);
+                                } else if (isAxiosError(newError) && newError.code === 'ERR_NETWORK') {
+                                    logger.warn(
+                                        'Network error during reauthentication - preserving credentials',
+                                    );
+                                }
                             }
 
-                            throw error;
+                            throw newError;
                         }
-
-                        shouldDelay = true;
-
-                        // Do not use axiosClient. Instead, manually make a post
-                        const res = await axios.post(`${currentServer.url}/auth/login`, {
-                            password,
-                            username: currentServer.username,
-                        });
-
-                        if (res.status === 429) {
-                            toast.error({
-                                message: i18n.t('error.loginRateError') as string,
-                                title: i18n.t('error.sessionExpiredError') as string,
-                            });
-
-                            const serverId = currentServer.id;
-                            useAuthStore.getState().actions.updateServer(serverId, {
-                                credential: undefined,
-                                ndCredential: undefined,
-                            });
-                            useAuthStore.getState().actions.setCurrentServer(null);
-
-                            // special error to prevent sending a second message, and stop other messages that could be enqueued
-                            limitedFail.cancel();
-                            throw TIMEOUT_ERROR;
-                        }
-                        if (res.status !== 200) {
-                            throw new Error(i18n.t('error.authenticatedFailed') as string);
-                        }
-
-                        const newCredential = res.data.token;
-                        const subsonicCredential = `u=${currentServer.username}&s=${res.data.subsonicSalt}&t=${res.data.subsonicToken}`;
-
-                        useAuthStore.getState().actions.updateServer(currentServer.id, {
-                            credential: subsonicCredential,
-                            ndCredential: newCredential,
-                        });
-
-                        error.config.headers['x-nd-authorization'] = `Bearer ${newCredential}`;
-
-                        authSuccess = true;
-
-                        return axiosClient.request(error.config);
-                    })
-                    .catch((newError: any) => {
-                        if (newError !== TIMEOUT_ERROR) {
-                            console.error('Error when trying to reauthenticate: ', newError);
-
-                            if (isAxiosError(newError) && newError.code === 'ERR_NETWORK') {
-                                logger.warn(
-                                    'Network error during reauthentication - preserving credentials',
-                                );
-                            } else {
-                                limitedFail(currentServer);
-                            }
-                        }
-
-                        // make sure to pass the error so axios will error later on
-                        throw newError;
-                    })
-                    .finally(() => {
-                        shouldDelay = false;
                     });
             }
 
@@ -496,8 +502,6 @@ export const ndApiClient = (args: {
             }
 
             try {
-                if (shouldDelay) await waitForResult();
-
                 const result = await axiosClient.request({
                     data: body,
                     headers: {
