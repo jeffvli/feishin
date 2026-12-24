@@ -8,13 +8,6 @@ export interface DidlTrackMetadata {
     title: string;
 }
 
-export function formatDuration(seconds: number): string {
-    const h = Math.floor(seconds / 3600);
-    const m = Math.floor((seconds % 3600) / 60);
-    const s = Math.floor(seconds % 60);
-    return `${h}:${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`;
-}
-
 export function buildDIDL(metadata: DidlTrackMetadata, url: string, mimeType: string): string {
     const title = escapeXml(metadata.title || 'Unknown Title');
     const artist = escapeXml(metadata.artistName || 'Unknown Artist');
@@ -41,6 +34,13 @@ export function buildDIDL(metadata: DidlTrackMetadata, url: string, mimeType: st
     `
         .replace(/\s+/g, ' ')
         .trim();
+}
+
+export function formatDuration(seconds: number): string {
+    const h = Math.floor(seconds / 3600);
+    const m = Math.floor((seconds % 3600) / 60);
+    const s = Math.floor(seconds % 60);
+    return `${h}:${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`;
 }
 
 function escapeXml(unsafe: string): string {
