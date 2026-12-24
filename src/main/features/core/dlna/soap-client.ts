@@ -1,5 +1,7 @@
 import { net } from 'electron';
 
+import { buildDIDL, formatDuration } from './didl-lite';
+
 import log from '/@/main/logger';
 
 const playerLog = (action: string, err?: unknown) => {
@@ -26,13 +28,6 @@ export interface TrackMetadata {
     duration?: number;
     mimeType?: string;
     title: string;
-}
-
-function formatDuration(seconds: number): string {
-    const h = Math.floor(seconds / 3600);
-    const m = Math.floor((seconds % 3600) / 60);
-    const s = Math.floor(seconds % 60);
-    return `${h}:${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`;
 }
 
 const RC = 'urn:schemas-upnp-org:service:RenderingControl:1';
@@ -386,29 +381,6 @@ export async function stop(device: DlnaDevice): Promise<void> {
     await soapRequest(device.controlUrl, AVT, 'Stop', `<InstanceID>0</InstanceID>`);
 }
 
-function buildDIDL(metadata: TrackMetadata, url: string, mimeType: string): string {
-    const title = escapeXml(metadata.title || 'Unknown Title');
-    const artist = escapeXml(metadata.artistName || 'Unknown Artist');
-    const album = escapeXml(metadata.albumName || 'Unknown Album');
-    const art = escapeXml(metadata.albumArtUrl || '');
-    const protocolInfo = `http-get:*:${mimeType}:*`;
-    return `
-        <DIDL-Lite xmlns="urn:schemas-upnp-org:metadata-1-0/DIDL-Lite/"
-                   xmlns:dc="http://purl.org/dc/elements/1.1/"
-                   xmlns:upnp="urn:schemas-upnp-org:metadata-1-0/upnp/">
-            <item id="1" parentID="0" restricted="1">
-                <dc:title>${title}</dc:title>
-                <dc:creator>${artist}</dc:creator>
-                <upnp:album>${album}</upnp:album>
-                <upnp:class>object.item.audioItem.musicTrack</upnp:class>
-                <upnp:albumArtURI>${art}</upnp:albumArtURI>
-                <res protocolInfo="${protocolInfo}">${escapeXml(url)}</res>
-            </item>
-        </DIDL-Lite>
-    `
-        .replace(/\s+/g, ' ')
-        .trim();
-}
 function escapeXml(unsafe: string): string {
     if (!unsafe) return '';
     return unsafe.replace(/[<>&'"]/g, (c) => {
