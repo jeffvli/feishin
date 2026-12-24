@@ -55,7 +55,13 @@ const VERSION_INFO: VersionInfo = [
     ['0.57.0', { [ServerFeature.SERVER_PLAY_QUEUE]: [2] }],
     ['0.56.0', { [ServerFeature.TRACK_ALBUM_ARTIST_SEARCH]: [1] }],
     ['0.55.0', { [ServerFeature.BFR]: [1], [ServerFeature.TAGS]: [1] }],
-    ['0.49.3', { [ServerFeature.SHARING_ALBUM_SONG]: [1] }],
+    [
+        '0.49.3',
+        {
+            [ServerFeature.SHARING_ALBUM_SONG]: [1],
+            [ServerFeature.SHARING_PLAYLIST]: [1],
+        },
+    ],
     ['0.48.0', { [ServerFeature.PLAYLISTS_SMART]: [1] }],
 ];
 
