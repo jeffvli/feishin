@@ -455,7 +455,10 @@ axiosClient.interceptors.response.use(
 
                                 if (isCredentialRejected(newError)) {
                                     limitedFail(currentServer);
-                                } else if (isAxiosError(newError) && newError.code === 'ERR_NETWORK') {
+                                } else if (
+                                    isAxiosError(newError) &&
+                                    newError.code === 'ERR_NETWORK'
+                                ) {
                                     logger.warn(
                                         'Network error during reauthentication - preserving credentials',
                                     );
