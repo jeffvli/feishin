@@ -31,6 +31,13 @@
 
 Rewrite of [Sonixd](https://github.com/jeffvli/sonixd).
 
+# IMPORTANT
+
+**The ONLY OFFICIAL SITE is [THIS PAGE](https://github.com/jeffvli/feishin), ALL THE OTHERS are fakes and is NOT affiliated with the Feishin project!**
+
+**See https://github.com/jeffvli/feishin/discussions/2725**
+
+
 ## Features
 
 - [x] MPV player backend
