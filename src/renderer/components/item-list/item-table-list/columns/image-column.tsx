@@ -3,7 +3,7 @@ import { useState } from 'react';
 
 import styles from './image-column.module.css';
 
-import { ItemImage } from '/@/renderer/components/item-image/item-image';
+import { getArtistNamesString, ItemImage } from '/@/renderer/components/item-image/item-image';
 import {
     ItemTableListInnerColumn,
     TableColumnContainer,
@@ -84,6 +84,8 @@ const ImageColumnBase = (props: ItemTableListInnerColumn) => {
                     onMouseLeave={() => setIsHovered(false)}
                 >
                     <ItemImage
+                        albumName={item?.album}
+                        artistName={getArtistNamesString(item)}
                         blurHash={item?.blurHash}
                         containerClassName={clsx({
                             [styles.compactImageContainer]: props.size === 'compact',
@@ -94,6 +96,7 @@ const ImageColumnBase = (props: ItemTableListInnerColumn) => {
                         enableViewport={false}
                         explicitStatus={item?.explicitStatus}
                         id={item?.imageId}
+                        itemName={item?.name}
                         itemType={item?._itemType}
                         src={item?.imageUrl}
                         thumbHash={item?.thumbHash}

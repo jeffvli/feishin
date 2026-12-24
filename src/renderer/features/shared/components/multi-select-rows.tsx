@@ -58,6 +58,7 @@ export function ArtistMultiSelectRow({
                 dominantColor={options[index].dominantColor}
                 enableDebounce={true}
                 enableViewport={false}
+                itemName={options[index].label}
                 itemType={LibraryItem.ARTIST}
                 src={options[index].imageUrl}
                 thumbHash={options[index].thumbHash}

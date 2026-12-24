@@ -14,7 +14,10 @@ import { useTranslation } from 'react-i18next';
 
 import styles from './mobile-fullscreen-player.module.css';
 
-import { useItemImageUrl } from '/@/renderer/components/item-image/item-image';
+import {
+    getArtistNamesString,
+    useItemImageUrl,
+} from '/@/renderer/components/item-image/item-image';
 import { ContextMenuController } from '/@/renderer/features/context-menu/context-menu-controller';
 import { Lyrics } from '/@/renderer/features/lyrics/lyrics';
 import { PlayQueue } from '/@/renderer/features/now-playing/components/play-queue';
@@ -82,13 +85,19 @@ const BackgroundImage = memo(({ dynamicBackground, dynamicIsImage }: BackgroundI
     const { nextSong } = usePlayerData();
 
     const currentImageUrl = useItemImageUrl({
+        albumName: currentSong?.album,
+        artistName: getArtistNamesString(currentSong),
         id: currentSong?.imageId || undefined,
+        itemName: currentSong?.name,
         itemType: LibraryItem.SONG,
         type: 'itemCard',
     });
 
     const nextImageUrl = useItemImageUrl({
+        albumName: nextSong?.album,
+        artistName: getArtistNamesString(nextSong),
         id: nextSong?.imageId || undefined,
+        itemName: nextSong?.name,
         itemType: LibraryItem.SONG,
         type: 'itemCard',
     });
@@ -347,8 +356,11 @@ const MobilePlayerContainer = memo(
             : currentSong?.imageUrl;
 
         const imageUrl = useItemImageUrl({
+            albumName: isRadioActive ? null : currentSong?.album,
+            artistName: isRadioActive ? null : getArtistNamesString(currentSong),
             id: imageId || undefined,
             imageUrl: currentImageUrl,
+            itemName: isRadioActive ? null : currentSong?.name,
             itemType: LibraryItem.SONG,
             type: 'itemCard',
         });

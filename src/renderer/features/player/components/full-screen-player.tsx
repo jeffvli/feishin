@@ -13,7 +13,10 @@ import { useLocation } from 'react-router';
 
 import styles from './full-screen-player.module.css';
 
-import { useItemImageUrl } from '/@/renderer/components/item-image/item-image';
+import {
+    getArtistNamesString,
+    useItemImageUrl,
+} from '/@/renderer/components/item-image/item-image';
 import { FullScreenPlayerImage } from '/@/renderer/features/player/components/full-screen-player-image';
 import {
     FullScreenPlayerControls,
@@ -69,13 +72,19 @@ const BackgroundImage = memo(({ dynamicBackground, dynamicIsImage }: BackgroundI
     const { nextSong } = usePlayerData();
 
     const currentImageUrl = useItemImageUrl({
+        albumName: currentSong?.album,
+        artistName: getArtistNamesString(currentSong),
         id: currentSong?.imageId || undefined,
+        itemName: currentSong?.name,
         itemType: LibraryItem.SONG,
         type: 'itemCard',
     });
 
     const nextImageUrl = useItemImageUrl({
+        albumName: nextSong?.album,
+        artistName: getArtistNamesString(nextSong),
         id: nextSong?.imageId || undefined,
+        itemName: nextSong?.name,
         itemType: LibraryItem.SONG,
         type: 'itemCard',
     });
@@ -275,8 +284,11 @@ const PlayerContainer = memo(
             : currentSong?.imageUrl;
 
         const imageUrl = useItemImageUrl({
+            albumName: isRadioActive ? null : currentSong?.album,
+            artistName: isRadioActive ? null : getArtistNamesString(currentSong),
             id: imageId || undefined,
             imageUrl: currentImageUrl,
+            itemName: isRadioActive ? null : currentSong?.name,
             itemType: LibraryItem.SONG,
             type: 'itemCard',
         });

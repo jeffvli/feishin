@@ -2,7 +2,10 @@ import { useSuspenseQuery } from '@tanstack/react-query';
 import { useRef } from 'react';
 import { useParams } from 'react-router';
 
-import { useItemImageUrl } from '/@/renderer/components/item-image/item-image';
+import {
+    getArtistNamesString,
+    useItemImageUrl,
+} from '/@/renderer/components/item-image/item-image';
 import { NativeScrollArea } from '/@/renderer/components/native-scroll-area/native-scroll-area';
 import { albumQueries } from '/@/renderer/features/albums/api/album-api';
 import { AlbumDetailContent } from '/@/renderer/features/albums/components/album-detail-content';
@@ -35,7 +38,10 @@ const AlbumDetailRoute = () => {
 
     const imageUrl =
         useItemImageUrl({
+            albumName: detailQuery?.data?.name,
+            artistName: getArtistNamesString(detailQuery?.data),
             id: detailQuery?.data?.imageId || undefined,
+            itemName: detailQuery?.data?.name,
             itemType: LibraryItem.ALBUM,
             type: 'itemCard',
         }) || '';

@@ -4,7 +4,7 @@ import { useState } from 'react';
 import styles from './image-column.module.css';
 import { ItemDetailListCellProps } from './types';
 
-import { ItemImage } from '/@/renderer/components/item-image/item-image';
+import { getArtistNamesString, ItemImage } from '/@/renderer/components/item-image/item-image';
 import { PlayButton } from '/@/renderer/features/shared/components/play-button';
 import {
     LONG_PRESS_PLAY_BEHAVIOR,
@@ -45,11 +45,14 @@ export const ImageColumn = ({
             onMouseLeave={() => setIsHovered(false)}
         >
             <ItemImage
+                albumName={song.album}
+                artistName={getArtistNamesString(song)}
                 blurHash={song.blurHash}
                 className={styles.compactImage}
                 containerClassName={styles.compactContainer}
                 explicitStatus={song.explicitStatus}
                 id={song.imageId}
+                itemName={song.name}
                 itemType={LibraryItem.SONG}
                 serverId={song._serverId}
                 thumbHash={song.thumbHash}

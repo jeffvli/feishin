@@ -23,6 +23,7 @@ import { ImageRequest } from '/@/shared/types/domain-types';
 const loadedImageCacheKeys = new Set<string>();
 
 export interface ImageProps extends Omit<ImgHTMLAttributes<HTMLImageElement>, 'src'> {
+    cacheResponse?: boolean;
     containerClassName?: string;
     enableAnimation?: boolean;
     enableDebounce?: boolean;
@@ -34,6 +35,7 @@ export interface ImageProps extends Omit<ImgHTMLAttributes<HTMLImageElement>, 's
     includeLoader?: boolean;
     includeUnloader?: boolean;
     isExplicit?: boolean;
+    rejectPlaceholder?: boolean;
     src: string | undefined;
     unloaderIcon?: keyof typeof AppIcon;
 }
@@ -57,6 +59,7 @@ export const FALLBACK_SVG =
     'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIzMDAiIGhlaWdodD0iMzAwIj48ZmlsdGVyIGlkPSJhIiB4PSIwIiB5PSIwIj48ZmVUdXJidWxlbmNlIHR5cGU9ImZyYWN0YWxOb2lzZSIgYmFzZUZyZXF1ZW5jeT0iLjc1IiBzdGl0Y2hUaWxlcz0ic3RpdGNoIi8+PGZlQ29sb3JNYXRyaXggdHlwZT0ic2F0dXJhdGUiIHZhbHVlcz0iMCIvPjwvZmlsdGVyPjxwYXRoIGZpbHRlcj0idXJsKCNhKSIgb3BhY2l0eT0iLjA1IiBkPSJNMCAwaDMwMHYzMDBIMHoiLz48L3N2Zz4=';
 
 export function BaseImage({
+    cacheResponse = false,
     className,
     containerClassName,
     enableAnimation = false,
@@ -71,6 +74,7 @@ export function BaseImage({
     isExplicit = false,
     onError,
     onLoad,
+    rejectPlaceholder = false,
     src,
     unloaderIcon = 'emptyImage',
     ...props
@@ -104,6 +108,7 @@ export function BaseImage({
     );
 
     const nativeImage = useNativeImage({
+        cacheResponse,
         enabled: shouldLoadImage,
         fetchPriority,
         onFetchError: src
@@ -111,6 +116,7 @@ export function BaseImage({
                   (onError as ((event: undefined) => void) | undefined)?.(undefined);
               }
             : undefined,
+        rejectPlaceholder,
         request: effectiveImageRequest,
     });
 

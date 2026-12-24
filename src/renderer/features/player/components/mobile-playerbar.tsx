@@ -6,7 +6,7 @@ import { generatePath, Link } from 'react-router';
 
 import styles from './mobile-playerbar.module.css';
 
-import { ItemImage } from '/@/renderer/components/item-image/item-image';
+import { getArtistNamesString, ItemImage } from '/@/renderer/components/item-image/item-image';
 import { ContextMenuController } from '/@/renderer/features/context-menu/context-menu-controller';
 import { MainPlayButton, PlayerButton } from '/@/renderer/features/player/components/player-button';
 import { RadioMetadataDisplay } from '/@/renderer/features/player/components/radio-metadata-display';
@@ -94,6 +94,12 @@ export const MobilePlayerbar = () => {
                                         openDelay={0}
                                     >
                                         <ItemImage
+                                            albumName={isRadioActive ? null : currentSong.album}
+                                            artistName={
+                                                isRadioActive
+                                                    ? null
+                                                    : getArtistNamesString(currentSong)
+                                            }
                                             blurHash={isRadioActive ? null : currentSong.blurHash}
                                             className={clsx(
                                                 styles.playerbarImage,
@@ -112,6 +118,7 @@ export const MobilePlayerbar = () => {
                                                     ? currentStationArt?.imageId
                                                     : currentSong.imageId
                                             }
+                                            itemName={isRadioActive ? null : currentSong.name}
                                             itemType={LibraryItem.SONG}
                                             thumbHash={isRadioActive ? null : currentSong.thumbHash}
                                             type="table"

@@ -5,7 +5,10 @@ import { useTranslation } from 'react-i18next';
 
 import styles from './full-screen-player-image.module.css';
 
-import { useItemImageUrl } from '/@/renderer/components/item-image/item-image';
+import {
+    getArtistNamesString,
+    useItemImageUrl,
+} from '/@/renderer/components/item-image/item-image';
 import { SharedFullscreenPlayerMetadata } from '/@/renderer/features/player/components/shared-full-screen-player-metadata';
 import {
     useIsRadioActive,
@@ -108,14 +111,20 @@ export const FullScreenPlayerImage = () => {
     const { coverArtSize, titleDisplayType, titleLineCount } = useFullScreenPlayerStore();
 
     const currentImageUrl = useItemImageUrl({
+        albumName: currentSong?.album,
+        artistName: getArtistNamesString(currentSong),
         id: currentSong?.imageId || undefined,
+        itemName: currentSong?.name,
         itemType: LibraryItem.SONG,
         serverId: currentSong?._serverId,
         type: 'fullScreenPlayer',
     });
 
     const nextImageUrl = useItemImageUrl({
+        albumName: nextSong?.album,
+        artistName: getArtistNamesString(nextSong),
         id: nextSong?.imageId || undefined,
+        itemName: nextSong?.name,
         itemType: LibraryItem.SONG,
         serverId: nextSong?._serverId,
         type: 'fullScreenPlayer',

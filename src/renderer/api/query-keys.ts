@@ -114,6 +114,8 @@ export const queryKeys: Record<
 
             return [serverId, 'albumArtists', 'list'] as const;
         },
+        onlineImage: (artistName: string, sourcesKey: string, hasLastfmKey: boolean) =>
+            ['albumArtists', 'onlineImage', artistName, sourcesKey, hasLastfmKey] as const,
         root: (serverId: string) => [serverId, 'albumArtists'] as const,
         topSongs: (serverId: string, query?: TopSongListQuery) => {
             if (query) return [serverId, 'albumArtists', 'topSongs', query] as const;
@@ -191,6 +193,22 @@ export const queryKeys: Record<
 
             return [serverId, 'albums', 'list'] as const;
         },
+        onlineImage: (
+            artistName: string,
+            albumName: string,
+            title: string,
+            sourcesKey: string,
+            hasLastfmKey: boolean,
+        ) =>
+            [
+                'albums',
+                'onlineImage',
+                artistName,
+                albumName,
+                title,
+                sourcesKey,
+                hasLastfmKey,
+            ] as const,
         related: (serverId: string, id: string, query?: AlbumDetailQuery) => {
             if (query) {
                 return [serverId, 'albums', id, 'related', query] as const;
