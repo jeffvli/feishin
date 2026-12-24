@@ -4,6 +4,7 @@ import React, { useEffect } from 'react';
 import { eventEmitter } from '/@/renderer/events/event-emitter';
 import { runAutoDjAlbumIds } from '/@/renderer/features/player/auto-dj/auto-dj-albums';
 import { runAutoDjSongs } from '/@/renderer/features/player/auto-dj/auto-dj-songs';
+import { computeAutoDjTrySimilarSongs } from '/@/renderer/features/player/auto-dj/auto-dj-utils';
 import { useIsPlayerFetching, usePlayer } from '/@/renderer/features/player/context/player-context';
 import {
     AUTO_DJ_STRATEGY,
@@ -76,8 +77,10 @@ export const useAutoDJ = () => {
                     const hasMusicFolder = server?.musicFolderId && server.musicFolderId.length > 0;
                     const musicFolderId =
                         hasMusicFolder && server?.musicFolderId ? server.musicFolderId : undefined;
-                    const trySimilarSongs =
-                        !hasMusicFolder || (hasMusicFolder && hasSimilarSongsMusicFolder);
+                    const trySimilarSongs = computeAutoDjTrySimilarSongs(
+                        musicFolderId,
+                        hasSimilarSongsMusicFolder,
+                    );
 
                     const runnerDepsBase = {
                         allowDuplicates: settings.allowDuplicates,
