@@ -1,9 +1,10 @@
 import { useSuspenseQuery } from '@tanstack/react-query';
-import { useRef } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { useParams } from 'react-router';
 
 import { useItemImageUrl } from '/@/renderer/components/item-image/item-image';
 import { NativeScrollArea } from '/@/renderer/components/native-scroll-area/native-scroll-area';
+import { ListContext } from '/@/renderer/context/list-context';
 import { albumQueries } from '/@/renderer/features/albums/api/album-api';
 import { AlbumDetailContent } from '/@/renderer/features/albums/components/album-detail-content';
 import { AlbumDetailHeader } from '/@/renderer/features/albums/components/album-detail-header';
@@ -17,7 +18,8 @@ import { LibraryHeaderBar } from '/@/renderer/features/shared/components/library
 import { PageErrorBoundary } from '/@/renderer/features/shared/components/page-error-boundary';
 import { useFastAverageColor } from '/@/renderer/hooks';
 import { useAlbumBackground, useCurrentServerId } from '/@/renderer/store';
-import { LibraryItem } from '/@/shared/types/domain-types';
+import { LibraryItem, Song } from '/@/shared/types/domain-types';
+import { ItemListKey } from '/@/shared/types/types';
 
 const ALBUM_DETAIL_BG_FALLBACK = 'var(--theme-colors-foreground-muted)';
 
@@ -48,50 +50,78 @@ const AlbumDetailRoute = () => {
 
     const background = backgroundColor ?? ALBUM_DETAIL_BG_FALLBACK;
 
+    const [listData, setListData] = useState<undefined | unknown[]>(undefined);
+
+    const providerValue = useMemo(
+        () => ({
+            id: albumId,
+            listData,
+            pageKey: ItemListKey.ALBUM_DETAIL,
+            setListData,
+        }),
+        [albumId, listData],
+    );
+
+    const displayedSongs = (listData as Song[] | undefined) ?? detailQuery.data?.songs;
+
     const showBlurredImage = albumBackground;
 
     return (
         <AnimatedPage key={`album-detail-${albumId}`}>
-            <NativeScrollArea
-                pageHeaderProps={{
-                    backgroundColor: backgroundColor ?? ALBUM_DETAIL_BG_FALLBACK,
-                    children: (
-                        <LibraryHeaderBar>
-                            <LibraryHeaderBar.PlayButton
-                                ids={[albumId]}
-                                itemType={LibraryItem.ALBUM}
-                                variant="default"
-                            />
-                            <LibraryHeaderBar.Title>{detailQuery.data.name}</LibraryHeaderBar.Title>
-                        </LibraryHeaderBar>
-                    ),
-                    offset: 200,
-                    target: headerRef,
-                }}
-                ref={scrollAreaRef}
-            >
-                {showBlurredImage ? (
-                    <LibraryBackgroundImage
-                        blur={albumBackgroundBlur}
-                        headerRef={headerRef}
-                        imageUrl={imageUrl}
-                    />
-                ) : (
-                    <LibraryBackgroundOverlay backgroundColor={background} headerRef={headerRef} />
-                )}
-                <LibraryContainer>
-                    <AlbumDetailHeader ref={headerRef as React.Ref<HTMLDivElement>} />
-                    <AlbumDetailContent />
-                </LibraryContainer>
-            </NativeScrollArea>
+            <ListContext.Provider value={providerValue}>
+                <NativeScrollArea
+                    pageHeaderProps={{
+                        backgroundColor: backgroundColor ?? ALBUM_DETAIL_BG_FALLBACK,
+                        children: (
+                            <LibraryHeaderBar>
+                                <LibraryHeaderBar.PlayButton
+                                    ids={displayedSongs !== undefined ? undefined : [albumId]}
+                                    itemType={LibraryItem.ALBUM}
+                                    songs={
+                                        displayedSongs !== undefined && displayedSongs.length > 0
+                                            ? displayedSongs
+                                            : undefined
+                                    }
+                                    variant="default"
+                                />
+                                <LibraryHeaderBar.Title>
+                                    {detailQuery.data.name}
+                                </LibraryHeaderBar.Title>
+                            </LibraryHeaderBar>
+                        ),
+                        offset: 200,
+                        target: headerRef,
+                    }}
+                    ref={scrollAreaRef}
+                >
+                    {showBlurredImage ? (
+                        <LibraryBackgroundImage
+                            blur={albumBackgroundBlur}
+                            headerRef={headerRef}
+                            imageUrl={imageUrl}
+                        />
+                    ) : (
+                        <LibraryBackgroundOverlay
+                            backgroundColor={background}
+                            headerRef={headerRef}
+                        />
+                    )}
+                    <LibraryContainer>
+                        <AlbumDetailHeader ref={headerRef as React.Ref<HTMLDivElement>} />
+                        <AlbumDetailContent />
+                    </LibraryContainer>
+                </NativeScrollArea>
+            </ListContext.Provider>
         </AnimatedPage>
     );
 };
 
 const AlbumDetailRouteWithBoundary = () => {
+    const { albumId } = useParams() as { albumId: string };
+
     return (
         <PageErrorBoundary>
-            <AlbumDetailRoute />
+            <AlbumDetailRoute key={albumId} />
         </PageErrorBoundary>
     );
 };
