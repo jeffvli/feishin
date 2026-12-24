@@ -1,5 +1,7 @@
 import type { QueryClient } from '@tanstack/react-query';
 
+import { isSongInSelectedMusicFolders } from './auto-dj-utils';
+
 import { queryKeys } from '/@/renderer/api/query-keys';
 import { songsQueries } from '/@/renderer/features/songs/api/songs-api';
 import { AUTO_DJ_STRATEGY, type AutoDJStrategy } from '/@/renderer/store/settings.store';
@@ -56,6 +58,7 @@ const collectSongsLibraryRandom = async (args: AutoDjSongCollectArgs): Promise<S
         ...songsQueries.random({
             query: {
                 limit: Math.max(args.itemCount * 3, 50),
+                musicFolderId: args.musicFolderId,
                 played: Played.All,
             },
             serverId: args.serverId,
@@ -89,9 +92,16 @@ const collectSongsSimilar = async (args: AutoDjSongCollectArgs): Promise<Song[]>
 
         const slotsToFill = remainingCount();
         const shuffledSimilarSongs = shuffleInPlace(
-            similarSongs.filter((song) =>
-                isSongAvailable(song, args.allowDuplicates, args.queueSongIdSet, selectedSongIds),
-            ),
+            similarSongs
+                .filter((song) => isSongInSelectedMusicFolders(song, args.musicFolderId))
+                .filter((song) =>
+                    isSongAvailable(
+                        song,
+                        args.allowDuplicates,
+                        args.queueSongIdSet,
+                        selectedSongIds,
+                    ),
+                ),
         );
 
         for (const song of shuffledSimilarSongs.slice(0, slotsToFill)) {
@@ -114,6 +124,7 @@ const collectSongsSimilar = async (args: AutoDjSongCollectArgs): Promise<Song[]>
                     query: {
                         genre: { id: genre.id, name: genre.name },
                         limit: genreLimit,
+                        musicFolderId: args.musicFolderId,
                         played: Played.All,
                     },
                     serverId: args.serverId,
@@ -129,7 +140,11 @@ const collectSongsSimilar = async (args: AutoDjSongCollectArgs): Promise<Song[]>
 
                 const randomSongs = await args.queryClient.fetchQuery({
                     ...songsQueries.random({
-                        query: { limit: randomSongCount, played: Played.All },
+                        query: {
+                            limit: randomSongCount,
+                            musicFolderId: args.musicFolderId,
+                            played: Played.All,
+                        },
                         serverId: args.serverId,
                     }),
                 });
@@ -184,6 +199,7 @@ const collectSongsSimilar = async (args: AutoDjSongCollectArgs): Promise<Song[]>
                     query: {
                         albumArtistIds: [albumArtist.id],
                         limit: 50,
+                        musicFolderId: args.musicFolderId,
                         sortBy: SongListSort.RANDOM,
                         sortOrder: SortOrder.ASC,
                         startIndex: 0,
@@ -222,7 +238,11 @@ const collectSongsSimilar = async (args: AutoDjSongCollectArgs): Promise<Song[]>
     if (remainingCount() > 0) {
         const randomSongs = await args.queryClient.fetchQuery({
             ...songsQueries.random({
-                query: { limit: 50, played: Played.All },
+                query: {
+                    limit: 50,
+                    musicFolderId: args.musicFolderId,
+                    played: Played.All,
+                },
                 serverId: args.serverId,
             }),
         });
