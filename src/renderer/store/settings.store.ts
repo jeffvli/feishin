@@ -460,8 +460,10 @@ const AudioMotionAnalyzerSettingsSchema = z.object({
 const ButterchurnSettingsSchema = z.object({
     blendTime: z.number().min(0).max(10),
     currentPreset: z.string().optional(),
+    cycleFavoritesOnly: z.boolean(),
     cyclePresets: z.boolean(),
     cycleTime: z.number().min(1).max(300),
+    favoritePresets: z.array(z.string()),
     ignoredPresets: z.array(z.string()),
     includeAllPresets: z.boolean(),
     maxFPS: z.number().min(0),
@@ -2251,8 +2253,10 @@ const initialState: SettingsState = {
         butterchurn: {
             blendTime: 2.5,
             currentPreset: undefined,
+            cycleFavoritesOnly: false,
             cyclePresets: true,
             cycleTime: 30,
+            favoritePresets: [],
             ignoredPresets: [],
             includeAllPresets: true,
             maxFPS: 0,
@@ -2933,10 +2937,21 @@ export const useSettingsStore = createWithEqualityFn<SettingsSlice>()(
                     });
                 }
 
+                if (version < 35) {
+                    if (state.visualizer?.butterchurn) {
+                        if (state.visualizer.butterchurn.favoritePresets === undefined) {
+                            state.visualizer.butterchurn.favoritePresets = [];
+                        }
+                        if (state.visualizer.butterchurn.cycleFavoritesOnly === undefined) {
+                            state.visualizer.butterchurn.cycleFavoritesOnly = false;
+                        }
+                    }
+                }
+
                 return persistedState;
             },
             name: 'store_settings',
-            version: 34,
+            version: 35,
         },
     ),
 );
@@ -3241,8 +3256,10 @@ export const useButterchurnSettings = () => {
     return useSettingsStore((store) => {
         return {
             blendTime: store.visualizer.butterchurn.blendTime,
+            cycleFavoritesOnly: store.visualizer.butterchurn.cycleFavoritesOnly ?? false,
             cyclePresets: store.visualizer.butterchurn.cyclePresets,
             cycleTime: store.visualizer.butterchurn.cycleTime,
+            favoritePresets: store.visualizer.butterchurn.favoritePresets ?? [],
             ignoredPresets: store.visualizer.butterchurn.ignoredPresets,
             includeAllPresets: store.visualizer.butterchurn.includeAllPresets,
             maxFPS: store.visualizer.butterchurn.maxFPS,
