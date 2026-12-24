@@ -10,6 +10,23 @@ import {
 import { normalizeLyrics } from '/@/renderer/features/lyrics/api/lyrics-utils';
 import { LyricsResponse, SyncedCueLine, SynchronizedLyrics } from '/@/shared/types/domain-types';
 
+const KANA_RE = /[\u3040-\u309f\u30a0-\u30ff]/u;
+
+// Japanese lyrics can contain kanji-only lines which have no kana.
+// Decide once per lyrics document whether it is Japanese so those lines still convert,
+// while non-Japanese lyrics are skipped as a whole.
+const lyricsContainKana = (lyrics: LyricsResponse): boolean => {
+    if (typeof lyrics === 'string') {
+        return KANA_RE.test(lyrics);
+    }
+
+    return normalizeLyrics(lyrics).some(
+        (line) =>
+            KANA_RE.test(line.text) ||
+            !!line.cueLines?.some((cueLine) => KANA_RE.test(cueLine.value)),
+    );
+};
+
 const convertSyncedLyricsFurigana = async (
     lyrics: SynchronizedLyrics,
 ): Promise<SynchronizedLyrics> => {
@@ -72,7 +89,7 @@ export const useFuriganaLyrics = (lyrics: LyricsResponse | null | undefined, ena
     return useQuery({
         enabled: enabled && !!lyrics,
         queryFn: async () => {
-            if (!lyrics || !enabled) return lyrics;
+            if (!lyrics || !enabled || !lyricsContainKana(lyrics)) return lyrics;
 
             if (typeof lyrics === 'string') {
                 return await lyricsApi.convertFurigana(lyrics);
@@ -94,6 +111,12 @@ export const useRomajiLyrics = (lyrics: LyricsResponse | null | undefined, enabl
         enabled: enabled && !!lyrics,
         queryFn: async () => {
             if (!lyrics || !enabled) return lyrics;
+
+            // Non-Japanese lyrics have always produced an empty romaji result.
+            // Returning the original lyrics here would render every line twice.
+            if (!lyricsContainKana(lyrics)) {
+                return typeof lyrics === 'string' ? '' : [];
+            }
 
             if (typeof lyrics === 'string') {
                 return await lyricsApi.convertRomaji(lyrics);
@@ -152,7 +175,7 @@ export const useSyncedRomajiLyrics = (
     return useQuery({
         enabled: enabled && !!lyrics,
         queryFn: async (): Promise<null | SyncedRomajiLyrics> => {
-            if (!lyrics || !enabled) {
+            if (!lyrics || !enabled || !lyricsContainKana(lyrics)) {
                 return null;
             }
 
