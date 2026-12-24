@@ -216,7 +216,8 @@ export const AlbumDetailHeader = forwardRef<HTMLDivElement>((_props, ref) => {
             ? normalizeReleaseTypes([album.releaseType], t)
             : null;
 
-        const releaseTypeText = releaseTypes?.length ? releaseTypes[0] : null;
+        const fallbackText = album.version ? t('entity.album', { count: 1 }) : null;
+        const releaseTypeText = releaseTypes?.length ? releaseTypes[0] : fallbackText;
 
         if (releaseTypeText) {
             return (
