@@ -27,6 +27,7 @@ import path, { join } from 'path';
 import semver from 'semver';
 
 import packageJson from '../../package.json';
+import { clearDiscordOnlineCoverCache } from './features/core/discord-rpc/online-cover';
 import { disableMediaKeys, enableMediaKeys } from './features/core/player/media-keys';
 import { shutdownServer } from './features/core/remote';
 import { store } from './features/core/settings';
@@ -718,6 +719,7 @@ async function createWindow(first = true): Promise<void> {
     });
 
     ipcMain.handle('window-clear-cache', async () => {
+        await clearDiscordOnlineCoverCache();
         return mainWindow?.webContents.session.clearCache();
     });
 

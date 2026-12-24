@@ -1,6 +1,9 @@
 import { Client, SetActivity } from '@xhayper/discord-rpc';
 import { ipcMain } from 'electron';
 
+import { getCachedCoverUrl, UploadCoverParams, uploadCoverToTempStorage } from './cover-upload';
+import { resolveOnlineCover, ResolveOnlineCoverParams } from './online-cover';
+
 import log from '/@/main/logger';
 
 const FEISHIN_DISCORD_APPLICATION_ID = '1165957668758900787';
@@ -72,6 +75,21 @@ ipcMain.handle('discord-rpc-quit', () => {
     client = null;
     log.info('Discord RPC quit');
 });
+
+ipcMain.handle('discord-rpc-get-cached-image', (_event, cacheKey: string) => {
+    return getCachedCoverUrl(cacheKey);
+});
+
+ipcMain.handle('discord-rpc-upload-image', async (_event, params: UploadCoverParams) => {
+    return uploadCoverToTempStorage(params);
+});
+
+ipcMain.handle(
+    'discord-rpc-resolve-online-cover',
+    async (_event, params: ResolveOnlineCoverParams) => {
+        return resolveOnlineCover(params);
+    },
+);
 
 export const discordRpc = {
     clearActivity,

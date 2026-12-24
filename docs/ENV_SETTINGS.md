@@ -92,6 +92,7 @@ These variables override app settings **on first run** when no persisted setting
 | `discord.showPaused` | `true` | `FS_DISCORD_SHOW_PAUSED` | `true` / `false` — Show paused state. |
 | `discord.showServerImage` | `false` | `FS_DISCORD_SHOW_SERVER_IMAGE` | `true` / `false`. |
 | `discord.showStateIcon` | `true` | `FS_DISCORD_SHOW_STATE_ICON` | `true` / `false`. |
+| `discord.uploadLocalImage` | `true` | `FS_DISCORD_UPLOAD_LOCAL_IMAGE` | `true` / `false`. |
 
 ---
 

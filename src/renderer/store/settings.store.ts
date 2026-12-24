@@ -29,7 +29,12 @@ import { FontValueSchema } from '/@/renderer/types/fonts';
 import { randomString } from '/@/renderer/utils';
 import { sanitizeCss } from '/@/renderer/utils/sanitize';
 import { AppTheme } from '/@/shared/themes/app-theme-types';
-import { LibraryItem, LyricSource, SavedCollection } from '/@/shared/types/domain-types';
+import {
+    DiscordArtSource,
+    LibraryItem,
+    LyricSource,
+    SavedCollection,
+} from '/@/shared/types/domain-types';
 import {
     FontType,
     ItemListKey,
@@ -321,6 +326,7 @@ const CssSettingsSchema = z.object({
 });
 
 const DiscordSettingsSchema = z.object({
+    artSources: z.array(z.nativeEnum(DiscordArtSource)),
     clientId: z.string(),
     displayType: DiscordDisplayTypeSchema,
     enabled: z.boolean(),
@@ -329,6 +335,7 @@ const DiscordSettingsSchema = z.object({
     showPaused: z.boolean(),
     showServerImage: z.boolean(),
     showStateIcon: z.boolean(),
+    uploadLocalImage: z.boolean(),
 });
 
 const FontSettingsSchema = z.object({
@@ -1316,6 +1323,12 @@ const initialState: SettingsState = {
         enabled: false,
     },
     discord: {
+        artSources: [
+            DiscordArtSource.WIKIPEDIA,
+            DiscordArtSource.JIOSAAVN,
+            DiscordArtSource.ITUNES,
+            DiscordArtSource.LAST_FM,
+        ],
         clientId: '1165957668758900787',
         displayType: DiscordDisplayType.FEISHIN,
         enabled: false,
@@ -1324,6 +1337,7 @@ const initialState: SettingsState = {
         showPaused: true,
         showServerImage: false,
         showStateIcon: true,
+        uploadLocalImage: true,
     },
     font: {
         builtIn: 'Inter',
@@ -2933,10 +2947,20 @@ export const useSettingsStore = createWithEqualityFn<SettingsSlice>()(
                     });
                 }
 
+                if (version < 36) {
+                    state.discord.uploadLocalImage = true;
+                    state.discord.artSources = [
+                        DiscordArtSource.WIKIPEDIA,
+                        DiscordArtSource.JIOSAAVN,
+                        DiscordArtSource.ITUNES,
+                        DiscordArtSource.LAST_FM,
+                    ];
+                }
+
                 return persistedState;
             },
             name: 'store_settings',
-            version: 34,
+            version: 36,
         },
     ),
 );
