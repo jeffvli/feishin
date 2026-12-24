@@ -68,11 +68,11 @@ const AlbumColumn = (props: ItemTableListInnerColumn) => {
         );
     }
 
-    if (row === null) {
-        return <ColumnNullFallback {...props} />;
+    if (!rowItem) {
+        return <ColumnSkeletonVariable {...props} />;
     }
 
-    return <ColumnSkeletonVariable {...props} />;
+    return <ColumnNullFallback {...props} />;
 };
 
 export { AlbumColumn };
