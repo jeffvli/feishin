@@ -2,7 +2,7 @@ import isElectron from 'is-electron';
 import { memo, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { getMpvSetting } from './mpv-properties';
+import { getMpvSetting, isReplayGainClipPrevented } from './mpv-properties';
 
 import { eventEmitter } from '/@/renderer/events/event-emitter';
 import { usePlayer } from '/@/renderer/features/player/context/player-context';
@@ -304,7 +304,9 @@ export const MpvSettings = memo(() => {
         {
             control: (
                 <Switch
-                    defaultChecked={settings.mpvProperties.replayGainClip}
+                    defaultChecked={isReplayGainClipPrevented(
+                        settings.mpvProperties.replayGainClip,
+                    )}
                     onChange={(e) =>
                         handleSetMpvProperty('replayGainClip', e.currentTarget.checked)
                     }
