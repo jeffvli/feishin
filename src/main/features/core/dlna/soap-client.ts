@@ -8,13 +8,16 @@ const playerLog = (action: string, err?: unknown) => {
 };
 
 export interface DlnaDevice {
+    avTransportServiceType?: string;
     controlUrl: string;
+    eventSubUrl?: string;
     groupCoordinatorId?: string;
     groupMembers?: DlnaDevice[];
     id: string;
     isPair?: boolean;
     location: string;
     name: string;
+    renderingControlServiceType?: string;
     renderingControlUrl: string;
 }
 
@@ -35,15 +38,15 @@ function formatDuration(seconds: number): string {
     return `${h}:${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`;
 }
 
-const RC = 'urn:schemas-upnp-org:service:RenderingControl:1';
-const AVT = 'urn:schemas-upnp-org:service:AVTransport:1';
+const DEFAULT_RC = 'urn:schemas-upnp-org:service:RenderingControl:1';
+const DEFAULT_AVT = 'urn:schemas-upnp-org:service:AVTransport:1';
 const DP = 'urn:schemas-upnp-org:service:DeviceProperties:1';
 
 export async function becomeCoordinatorOfStandaloneGroup(device: DlnaDevice): Promise<void> {
     playerLog(`BecomeCoordinatorOfStandaloneGroup: ${device.name}`);
     await soapRequest(
         device.controlUrl,
-        AVT,
+        getAVT(device),
         'BecomeCoordinatorOfStandaloneGroup',
         `<InstanceID>0</InstanceID>`,
     );
@@ -53,7 +56,7 @@ export async function clearNextAVTransportURI(device: DlnaDevice): Promise<void>
     playerLog(`ClearNextAVTransportURI: ${device.name}`);
     await soapRequest(
         device.controlUrl,
-        AVT,
+        getAVT(device),
         'SetNextAVTransportURI',
         `<InstanceID>0</InstanceID><NextURI></NextURI><NextURIMetaData></NextURIMetaData>`,
     );
@@ -62,7 +65,7 @@ export async function clearNextAVTransportURI(device: DlnaDevice): Promise<void>
 export async function getBass(device: DlnaDevice): Promise<number> {
     const xml = await soapRequest(
         device.renderingControlUrl,
-        RC,
+        getRC(device),
         'GetBass',
         '<InstanceID>0</InstanceID>',
     );
@@ -79,7 +82,7 @@ export async function getButtonLockState(device: DlnaDevice): Promise<boolean> {
 export async function getCrossfadeMode(device: DlnaDevice): Promise<boolean> {
     const xml = await soapRequest(
         device.controlUrl,
-        AVT,
+        getAVT(device),
         'GetCrossfadeMode',
         '<InstanceID>0</InstanceID>',
     );
@@ -108,7 +111,7 @@ export async function getLEDState(device: DlnaDevice): Promise<boolean> {
 export async function getLoudness(device: DlnaDevice): Promise<boolean> {
     const xml = await soapRequest(
         device.renderingControlUrl,
-        RC,
+        getRC(device),
         'GetLoudness',
         '<InstanceID>0</InstanceID><Channel>Master</Channel>',
     );
@@ -120,7 +123,7 @@ export async function getMediaInfo(
 ): Promise<{ currentUri: string; nextUri: string }> {
     const xml = await soapRequest(
         device.controlUrl,
-        AVT,
+        getAVT(device),
         'GetMediaInfo',
         '<InstanceID>0</InstanceID>',
     );
@@ -144,7 +147,7 @@ export async function getPositionInfo(
 ): Promise<{ duration: number; position: number; trackUri: string }> {
     const xml = await soapRequest(
         device.controlUrl,
-        AVT,
+        getAVT(device),
         'GetPositionInfo',
         '<InstanceID>0</InstanceID>',
         POLL_TIMEOUT_MS,
@@ -189,7 +192,7 @@ export function getTopologyEventUrl(device: DlnaDevice): string {
 export async function getTransportInfo(device: DlnaDevice): Promise<string> {
     const xml = await soapRequest(
         device.controlUrl,
-        AVT,
+        getAVT(device),
         'GetTransportInfo',
         '<InstanceID>0</InstanceID>',
         POLL_TIMEOUT_MS,
@@ -201,7 +204,7 @@ export async function getTransportInfo(device: DlnaDevice): Promise<string> {
 export async function getTreble(device: DlnaDevice): Promise<number> {
     const xml = await soapRequest(
         device.renderingControlUrl,
-        RC,
+        getRC(device),
         'GetTreble',
         '<InstanceID>0</InstanceID>',
     );
@@ -211,7 +214,7 @@ export async function getTreble(device: DlnaDevice): Promise<number> {
 export async function getVolume(device: DlnaDevice): Promise<number> {
     const xml = await soapRequest(
         device.renderingControlUrl,
-        RC,
+        getRC(device),
         'GetVolume',
         `<InstanceID>0</InstanceID><Channel>Master</Channel>`,
     );
@@ -241,7 +244,7 @@ export async function joinGroup(member: DlnaDevice, coordinator: DlnaDevice): Pr
     playerLog(`Join group: ${member.name} -> ${coordinator.name} (${rinconId})`);
     await soapRequest(
         member.controlUrl,
-        AVT,
+        getAVT(member),
         'SetAVTransportURI',
         `<InstanceID>0</InstanceID>
          <CurrentURI>x-rincon:${rinconId}</CurrentURI>
@@ -251,12 +254,17 @@ export async function joinGroup(member: DlnaDevice, coordinator: DlnaDevice): Pr
 
 export async function pause(device: DlnaDevice): Promise<void> {
     playerLog('Pause');
-    await soapRequest(device.controlUrl, AVT, 'Pause', `<InstanceID>0</InstanceID>`);
+    await soapRequest(device.controlUrl, getAVT(device), 'Pause', `<InstanceID>0</InstanceID>`);
 }
 
 export async function play(device: DlnaDevice): Promise<void> {
     playerLog('Play');
-    await soapRequest(device.controlUrl, AVT, 'Play', `<InstanceID>0</InstanceID><Speed>1</Speed>`);
+    await soapRequest(
+        device.controlUrl,
+        getAVT(device),
+        'Play',
+        `<InstanceID>0</InstanceID><Speed>1</Speed>`,
+    );
 }
 
 export async function seek(device: DlnaDevice, seconds: number): Promise<void> {
@@ -264,7 +272,7 @@ export async function seek(device: DlnaDevice, seconds: number): Promise<void> {
     playerLog(`Seek to ${targetTime}`);
     await soapRequest(
         device.controlUrl,
-        AVT,
+        getAVT(device),
         'Seek',
         `<InstanceID>0</InstanceID><Unit>REL_TIME</Unit><Target>${targetTime}</Target>`,
     );
@@ -280,7 +288,7 @@ export async function setAVTransportURI(
     const didl = buildDIDL(metadata, url, mimeType);
     await soapRequest(
         device.controlUrl,
-        AVT,
+        getAVT(device),
         'SetAVTransportURI',
         `<InstanceID>0</InstanceID>
          <CurrentURI>${escapeXml(url)}</CurrentURI>
@@ -291,7 +299,7 @@ export async function setAVTransportURI(
 export async function setBass(device: DlnaDevice, value: number): Promise<void> {
     await soapRequest(
         device.renderingControlUrl,
-        RC,
+        getRC(device),
         'SetBass',
         `<InstanceID>0</InstanceID><DesiredBass>${value}</DesiredBass>`,
     );
@@ -310,7 +318,7 @@ export async function setButtonLockState(device: DlnaDevice, touchEnabled: boole
 export async function setCrossfadeMode(device: DlnaDevice, value: boolean): Promise<void> {
     await soapRequest(
         device.controlUrl,
-        AVT,
+        getAVT(device),
         'SetCrossfadeMode',
         `<InstanceID>0</InstanceID><CrossfadeMode>${value ? '1' : '0'}</CrossfadeMode>`,
     );
@@ -329,7 +337,7 @@ export async function setLEDState(device: DlnaDevice, on: boolean): Promise<void
 export async function setLoudness(device: DlnaDevice, value: boolean): Promise<void> {
     await soapRequest(
         device.renderingControlUrl,
-        RC,
+        getRC(device),
         'SetLoudness',
         `<InstanceID>0</InstanceID><Channel>Master</Channel><DesiredLoudness>${value ? '1' : '0'}</DesiredLoudness>`,
     );
@@ -339,7 +347,7 @@ export async function setMute(device: DlnaDevice, mute: boolean): Promise<void> 
     playerLog(`Set Mute to ${mute}`);
     await soapRequest(
         device.renderingControlUrl,
-        RC,
+        getRC(device),
         'SetMute',
         `<InstanceID>0</InstanceID><Channel>Master</Channel><DesiredMute>${mute ? '1' : '0'}</DesiredMute>`,
     );
@@ -354,7 +362,7 @@ export async function setNextAVTransportURI(
     const didl = buildDIDL(metadata, url, mimeType);
     await soapRequest(
         device.controlUrl,
-        AVT,
+        getAVT(device),
         'SetNextAVTransportURI',
         `<InstanceID>0</InstanceID>
          <NextURI>${escapeXml(url)}</NextURI>
@@ -365,7 +373,7 @@ export async function setNextAVTransportURI(
 export async function setTreble(device: DlnaDevice, value: number): Promise<void> {
     await soapRequest(
         device.renderingControlUrl,
-        RC,
+        getRC(device),
         'SetTreble',
         `<InstanceID>0</InstanceID><DesiredTreble>${value}</DesiredTreble>`,
     );
@@ -375,7 +383,7 @@ export async function setVolume(device: DlnaDevice, volume: number): Promise<voi
     playerLog(`Set Volume to ${volume}`);
     await soapRequest(
         device.renderingControlUrl,
-        RC,
+        getRC(device),
         'SetVolume',
         `<InstanceID>0</InstanceID><Channel>Master</Channel><DesiredVolume>${volume}</DesiredVolume>`,
     );
@@ -383,7 +391,7 @@ export async function setVolume(device: DlnaDevice, volume: number): Promise<voi
 
 export async function stop(device: DlnaDevice): Promise<void> {
     playerLog('Stop');
-    await soapRequest(device.controlUrl, AVT, 'Stop', `<InstanceID>0</InstanceID>`);
+    await soapRequest(device.controlUrl, getAVT(device), 'Stop', `<InstanceID>0</InstanceID>`);
 }
 
 function buildDIDL(metadata: TrackMetadata, url: string, mimeType: string): string {
@@ -409,6 +417,7 @@ function buildDIDL(metadata: TrackMetadata, url: string, mimeType: string): stri
         .replace(/\s+/g, ' ')
         .trim();
 }
+
 function escapeXml(unsafe: string): string {
     if (!unsafe) return '';
     return unsafe.replace(/[<>&'"]/g, (c) => {
@@ -427,6 +436,13 @@ function escapeXml(unsafe: string): string {
                 return c;
         }
     });
+}
+
+function getAVT(device: DlnaDevice): string {
+    return device.avTransportServiceType ?? DEFAULT_AVT;
+}
+function getRC(device: DlnaDevice): string {
+    return device.renderingControlServiceType ?? DEFAULT_RC;
 }
 
 function parseBool(xml: string, tag: string): boolean {
