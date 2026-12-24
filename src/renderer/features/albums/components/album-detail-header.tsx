@@ -6,6 +6,7 @@ import { Link, useParams } from 'react-router';
 import styles from './album-detail-header.module.css';
 
 import { queryKeys } from '/@/renderer/api/query-keys';
+import { useListContext } from '/@/renderer/context/list-context';
 import { albumQueries } from '/@/renderer/features/albums/api/album-api';
 import { JoinedArtists } from '/@/renderer/features/albums/components/joined-artists';
 import { ContextMenuController } from '/@/renderer/features/context-menu/context-menu-controller';
@@ -26,7 +27,7 @@ import { Group } from '/@/shared/components/group/group';
 import { Separator } from '/@/shared/components/separator/separator';
 import { Stack } from '/@/shared/components/stack/stack';
 import { Text } from '/@/shared/components/text/text';
-import { LibraryItem, ServerType } from '/@/shared/types/domain-types';
+import { LibraryItem, ServerType, Song } from '/@/shared/types/domain-types';
 import { Play } from '/@/shared/types/types';
 
 export const AlbumDetailHeader = forwardRef<HTMLDivElement>((_props, ref) => {
@@ -46,6 +47,7 @@ export const AlbumDetailHeader = forwardRef<HTMLDivElement>((_props, ref) => {
         (detailQuery?.data?._serverType === ServerType.NAVIDROME ||
             detailQuery?.data?._serverType === ServerType.SUBSONIC);
 
+    const { listData } = useListContext();
     const { addToQueueByData, addToQueueByFetch } = usePlayer();
     const playButtonBehavior = usePlayButtonBehavior();
 
@@ -87,8 +89,18 @@ export const AlbumDetailHeader = forwardRef<HTMLDivElement>((_props, ref) => {
         : undefined;
 
     const handlePlay = (type?: Play) => {
+        const playType = type || playButtonBehavior;
+        const songs = (listData as Song[] | undefined) ?? detailQuery?.data?.songs;
+
+        if (songs !== undefined) {
+            if (songs.length > 0) {
+                addToQueueByData(songs, playType);
+            }
+            return;
+        }
+
         if (!server?.id || !albumId) return;
-        addToQueueByFetch(server.id, [albumId], LibraryItem.ALBUM, type || playButtonBehavior);
+        addToQueueByFetch(server.id, [albumId], LibraryItem.ALBUM, playType);
     };
 
     const handleMoreOptions = (e: React.MouseEvent<HTMLButtonElement>) => {
