@@ -13,6 +13,7 @@ import {
     PlaylistQueryEditor,
     PlaylistQueryEditorRef,
 } from '/@/renderer/features/playlists/components/playlist-query-editor';
+import { PlaylistRecommendations } from '/@/renderer/features/playlists/components/playlist-recommendations';
 import { SaveAsPlaylistForm } from '/@/renderer/features/playlists/components/save-as-playlist-form';
 import { usePlaylistSongListFilters } from '/@/renderer/features/playlists/hooks/use-playlist-song-list-filters';
 import { useUpdatePlaylist } from '/@/renderer/features/playlists/mutations/update-playlist-mutation';
@@ -241,6 +242,9 @@ const PlaylistDetailSongListRoute = () => {
     ]);
 
     const isEditingSmartPlaylist = isSmartPlaylist && mode === 'edit';
+    const owner = detailQuery?.data?.owner;
+    const canAddSongs =
+        !detailQuery?.data?.rules && (!owner || owner === server?.username) && !!server?.id;
 
     const editActions = isEditingSmartPlaylist && (
         <>
@@ -285,6 +289,9 @@ const PlaylistDetailSongListRoute = () => {
                         <PlaylistDetailSongListContent />
                     </Suspense>
                 </ListWithSidebarContainer>
+                {canAddSongs && mode === 'view' && (
+                    <PlaylistRecommendations playlistId={playlistId} serverId={server.id} />
+                )}
                 {isEditingSmartPlaylist && (
                     <PlaylistQueryEditor
                         detailQuery={detailQuery}

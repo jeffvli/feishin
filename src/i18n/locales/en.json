@@ -689,6 +689,16 @@
             "writePartialFailure": "Failed to save {{count}} file(s)"
         },
         "playlist": {
+            "recommendations": {
+                "add": "Add",
+                "emptyPlaylist": "This playlist is empty. Search above to add songs, or use \"Add to playlist\" from any song, album or artist menu.",
+                "noRecommendations": "No recommendations found for this playlist.",
+                "noResults": "No songs found.",
+                "refresh": "Refresh",
+                "searchPlaceholder": "Search for songs to add",
+                "subtitle": "Based on what's in this playlist",
+                "title": "Recommendations"
+            },
             "reorder": "Reordering only enabled when sorting by ID"
         },
         "playlistList": {
