@@ -1,6 +1,7 @@
 import { Client, SetActivity } from '@xhayper/discord-rpc';
 import { ipcMain } from 'electron';
 
+import { getCoverArt } from '/@/main/features/core/discord-rpc/cover-art';
 import log from '/@/main/logger';
 
 const FEISHIN_DISCORD_APPLICATION_ID = '1165957668758900787';
@@ -54,6 +55,10 @@ ipcMain.handle('discord-rpc-initialize', async (_event, clientId?: string) => {
         throw error;
     }
 });
+
+ipcMain.handle('discord-rpc-get-cover-art', (_event, mbid: string, album: string, artist: string) =>
+    getCoverArt(mbid, album, artist),
+);
 
 ipcMain.handle('discord-rpc-is-connected', () => {
     return isConnected();

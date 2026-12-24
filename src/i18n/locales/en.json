@@ -937,6 +937,8 @@
         "discordPausedStatus": "Show rich presence when paused",
         "discordRichPresence": "{{discord}} rich presence",
         "discordRichPresence_description": "Enable playback status in {{discord}} rich presence. Image keys are: {{icon}}, {{playing}}, and {{paused}}",
+        "discordCoverArtProvider": "Cover art provider",
+        "discordCoverArtProvider_description": "Looks up artwork when your server does not supply an image for Discord. Cover Art Archive uses MusicBrainz to find the album and requires no account or API key.",
         "discordServeImage": "Serve {{discord}} images from server",
         "discordServeImage_description": "Share cover art for {{discord}} rich presence from server itself, only available for Jellyfin and Navidrome. {{discord}} uses a bot to fetch images, so your server must be reachable from the public internet",
         "discordStateIcon": "Show playing icon",
