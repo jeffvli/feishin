@@ -243,6 +243,7 @@ export const VisualizerSettingsForm = () => {
             {visualizer.type === 'butterchurn' && (
                 <>
                     <ButterchurnGeneralSettings />
+                    <ButterchurnLyricsSettings />
                     <ButterChurnCycleSettings />
                 </>
             )}
@@ -2146,6 +2147,48 @@ const ButterchurnGeneralSettings = () => {
                         min={0}
                         onChangeEnd={(e) => updateProperty('opacity', e)}
                         step={0.01}
+                    />
+                </Group>
+            </Stack>
+        </Fieldset>
+    );
+};
+
+const ButterchurnLyricsSettings = () => {
+    const { t } = useTranslation();
+    const { updateProperty, visualizer } = useUpdateButterchurn();
+    const mode = visualizer.butterchurn.lyricsMode ?? 'off';
+
+    return (
+        <Fieldset legend={t('visualizer.lyrics')}>
+            <Stack>
+                <Text isMuted size="sm">
+                    {t('visualizer.lyricsDescription')}
+                </Text>
+                <Group grow>
+                    <VisualizerSelect
+                        data={[
+                            { label: t('visualizer.lyricsModeOff'), value: 'off' },
+                            { label: t('visualizer.lyricsModeStamp'), value: 'stamp' },
+                            { label: t('visualizer.lyricsModeFlyIn'), value: 'flyIn' },
+                        ]}
+                        label={t('visualizer.lyricsMode')}
+                        onChange={(value) =>
+                            updateProperty(
+                                'lyricsMode',
+                                (value as 'flyIn' | 'off' | 'stamp' | null) ?? 'off',
+                            )
+                        }
+                        value={mode}
+                    />
+                    <VisualizerSlider
+                        defaultValue={visualizer.butterchurn.lyricsSize ?? 1}
+                        disabled={mode === 'off'}
+                        label={t('visualizer.lyricsSize')}
+                        max={3}
+                        min={0.3}
+                        onChangeEnd={(e) => updateProperty('lyricsSize', e)}
+                        step={0.05}
                     />
                 </Group>
             </Stack>

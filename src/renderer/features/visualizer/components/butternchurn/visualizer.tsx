@@ -6,6 +6,7 @@ import { useWebAudio } from '/@/renderer/features/player/hooks/use-webaudio';
 import { getVisualizerAudioNodes } from '/@/renderer/features/player/utils/get-visualizer-audio-nodes';
 import { openVisualizerSettingsModal } from '/@/renderer/features/player/utils/open-visualizer-settings-modal';
 import { ComponentErrorBoundary } from '/@/renderer/features/shared/components/component-error-boundary';
+import { useButterchurnLyrics } from '/@/renderer/features/visualizer/components/butternchurn/use-butterchurn-lyrics';
 import {
     subscribeButterchurnPreset,
     useButterchurnSettings,
@@ -91,6 +92,8 @@ const VisualizerInner = () => {
     const wasPlayingRef = useRef(false);
     const isFirstMountRef = useRef(true);
     const prevPlaybackTypeRef = useRef(playbackType);
+
+    useButterchurnLyrics(visualizerRef, isVisualizerReady);
 
     useEffect(() => {
         let isMounted = true;
