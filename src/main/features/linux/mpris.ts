@@ -1,10 +1,30 @@
 import { ipcMain } from 'electron';
 import Player from 'mpris-service';
+import mprisTypes from 'mpris-service/dist/interfaces/types';
 
 import { getMainWindow, showMainWindow } from '/@/main/index';
 import log from '/@/main/logger';
 import { QueueSong } from '/@/shared/types/domain-types';
 import { PlayerRepeat, PlayerStatus } from '/@/shared/types/types';
+
+// mpris-service sends every number as a double, but MPRIS requires these to be integers, and BlueZ
+// refuses to register a player for Bluetooth controls when xesam:trackNumber is not one.
+const INTEGER_METADATA_KEYS = [
+    'xesam:audioBPM',
+    'xesam:discNumber',
+    'xesam:trackNumber',
+    'xesam:useCount',
+];
+const metadataToDbus = mprisTypes.metadataToDbus;
+mprisTypes.metadataToDbus = (metadata: Record<string, unknown>) => {
+    const result = metadataToDbus(metadata);
+    for (const key of INTEGER_METADATA_KEYS) {
+        if (result[key] && Number.isInteger(metadata[key])) {
+            result[key].signature = 'i';
+        }
+    }
+    return result;
+};
 
 const mprisPlayer = Player({
     desktopEntry: 'org.jeffvli.feishin',
@@ -193,7 +213,7 @@ ipcMain.on(
                 'xesam:artist': song.artists?.length
                     ? song.artists.map((artist) => artist.name)
                     : null,
-                'xesam:audioBpm': song.bpm,
+                'xesam:audioBPM': song.bpm,
                 // Comment is a `list of strings` type
                 'xesam:comment': song.comment ? [song.comment] : null,
                 'xesam:contentCreated': song.releaseDate,
