@@ -1,4 +1,3 @@
-import { isAxiosError } from 'axios';
 import isElectron from 'is-electron';
 import debounce from 'lodash/debounce';
 import isEqual from 'lodash/isEqual';
@@ -9,6 +8,11 @@ import { api } from '/@/renderer/api';
 import { controller } from '/@/renderer/api/controller';
 import { AppRoute } from '/@/renderer/router/routes';
 import { getServerById, useAuthStoreActions, useCurrentServerId } from '/@/renderer/store';
+import {
+    isForbiddenAuthError,
+    isTransientAuthError,
+    shouldClearSavedPasswordOnAuthFailure,
+} from '/@/renderer/utils/http-status-error';
 import { logger } from '/@/renderer/utils/logger';
 import { toast } from '/@/shared/components/toast/toast';
 import { AuthState } from '/@/shared/types/types';
@@ -18,24 +22,6 @@ const localSettings = isElectron() ? window.api.localSettings : null;
 const MIN_AUTH_DELAY_MS = 1000;
 const MAX_NETWORK_RETRIES = 1;
 const NETWORK_RETRY_DELAY_MS = 500;
-
-const isNetworkError = (error: any): boolean => {
-    const message =
-        error.message && typeof error.message === 'string' ? (error.message as string) : null;
-    const messageLower = message?.toLowerCase();
-
-    if (messageLower?.includes('network') || messageLower?.includes('timeout')) {
-        return true;
-    }
-
-    return (
-        isAxiosError(error) &&
-        (error.code === 'ERR_NETWORK' ||
-            error.code === 'ECONNABORTED' ||
-            error.code === 'ETIMEDOUT' ||
-            !navigator.onLine)
-    );
-};
 
 export const useServerAuthenticated = () => {
     const priorServerId = useRef<string | undefined>(undefined);
@@ -144,13 +130,8 @@ export const useServerAuthenticated = () => {
 
                     setReady(AuthState.VALID);
                     return;
-                } catch (getUserInfoError: any) {
-                    // Check if it's a forbidden/authentication error (401 or 403)
-                    const isForbiddenError =
-                        getUserInfoError?.response?.status === 401 ||
-                        getUserInfoError?.response?.status === 403 ||
-                        getUserInfoError?.message?.toLowerCase().includes('forbidden') ||
-                        getUserInfoError?.message?.toLowerCase().includes('unauthorized');
+                } catch (getUserInfoError: unknown) {
+                    const isForbiddenError = isForbiddenAuthError(getUserInfoError);
 
                     // Only reauthenticate if it's a forbidden error AND password is saved
                     if (isForbiddenError && serverWithAuth.savePassword && localSettings) {
@@ -255,10 +236,10 @@ export const useServerAuthenticated = () => {
                 }
             } catch (error) {
                 const errorMessage = (error as Error).message || 'Authentication failed';
-                const isNetwork = isNetworkError(error);
+                const isTransient = isTransientAuthError(error);
 
-                // If it's a network error and we haven't exhausted retries, retry
-                if (isNetwork && retryAttempt < MAX_NETWORK_RETRIES) {
+                // If it's a transient error and we haven't exhausted retries, retry
+                if (isTransient && retryAttempt < MAX_NETWORK_RETRIES) {
                     const nextRetry = retryAttempt + 1;
 
                     logger.warn('Server authentication failed', {
@@ -280,8 +261,8 @@ export const useServerAuthenticated = () => {
                     return authenticateServer(serverWithAuth, nextRetry);
                 }
 
-                // If network error and retries exhausted, redirect to no-network page
-                if (isNetwork && retryAttempt >= MAX_NETWORK_RETRIES) {
+                // If transient error and retries exhausted, redirect to no-network page
+                if (isTransient && retryAttempt >= MAX_NETWORK_RETRIES) {
                     logger.error('Server authentication failed', {
                         action: 'network_error_max_retries_exceeded',
                         attempts: retryAttempt + 1,
@@ -297,7 +278,24 @@ export const useServerAuthenticated = () => {
                     return;
                 }
 
-                // For non-network errors, handle normally
+                if (!shouldClearSavedPasswordOnAuthFailure(error)) {
+                    logger.error('Server authentication failed', {
+                        action: 'transient_error_preserve_credentials',
+                        error: errorMessage,
+                        serverId: serverWithAuth.id,
+                        serverName: serverWithAuth.name,
+                        serverType: serverWithAuth.type,
+                    });
+
+                    toast.error({
+                        message: errorMessage,
+                    });
+
+                    setReady(AuthState.INVALID);
+                    navigateRef.current(AppRoute.NO_NETWORK, { replace: true });
+                    return;
+                }
+
                 logger.error('Server authentication failed', {
                     error: errorMessage,
                     serverId: serverWithAuth.id,
@@ -305,7 +303,6 @@ export const useServerAuthenticated = () => {
                     serverType: serverWithAuth.type,
                 });
 
-                // Clear server credentials and saved password on failure
                 if (serverWithAuth.savePassword && localSettings) {
                     localSettings.passwordRemove(serverWithAuth.id);
                 }
@@ -314,7 +311,6 @@ export const useServerAuthenticated = () => {
                     message: errorMessage,
                 });
 
-                // Log the user out by setting current server to null
                 setCurrentServer(null);
                 setReady(AuthState.INVALID);
             }
