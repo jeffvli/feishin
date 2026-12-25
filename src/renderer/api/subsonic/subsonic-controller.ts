@@ -14,6 +14,7 @@ import {
     getDirectPlayProfiles,
 } from '/@/renderer/features/player/components/audio-players';
 import { randomString } from '/@/renderer/utils';
+import { httpStatusError } from '/@/renderer/utils/http-status-error';
 import { logger } from '/@/renderer/utils/logger';
 import { getServerUrl } from '/@/renderer/utils/normalize-server-url';
 import { ssNormalize } from '/@/shared/api/subsonic/subsonic-normalize';
@@ -2156,7 +2157,7 @@ export const SubsonicController: InternalControllerEndpoint = {
         });
 
         if (res.status !== 200) {
-            throw new Error('Failed to get user info');
+            throw httpStatusError('Failed to get user info', res.status ?? 503);
         }
 
         return {
