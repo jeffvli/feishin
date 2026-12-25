@@ -72,7 +72,7 @@ export const LibraryCommandItem = ({
 
             // Use addToQueueByData for songs when we have the song data
             if (itemType === LibraryItem.SONG && song) {
-                addToQueueByData([song], playType);
+                addToQueueByData([song], playType, song.id);
             } else {
                 addToQueueByFetch(server.id, [id], itemType, playType);
             }
@@ -176,7 +176,10 @@ export const LibraryCommandItem = ({
                 </div>
             </div>
             {showControls && (
-                <ActionIconGroup className={styles.controls}>
+                <ActionIconGroup
+                    className={styles.controls}
+                    onPointerDown={(event) => event.stopPropagation()}
+                >
                     <PlayTooltip disabled={disabled} type={Play.NOW}>
                         <ActionIcon
                             icon="mediaPlay"
