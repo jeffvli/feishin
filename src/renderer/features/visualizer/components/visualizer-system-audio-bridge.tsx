@@ -22,29 +22,57 @@ type PromptState = 'loading' | { consent: boolean };
 export function VisualizerSystemAudioBridgeHook() {
     const playbackType = usePlaybackType();
     const isVisualizerSurfaceVisible = useIsLocalVisualizerSurfaceVisible();
+    const [isMainSurfaceVisibleSynced, setIsMainSurfaceVisibleSynced] = useState(false);
 
     useEffect(() => {
         if (!isElectron()) {
             return;
         }
 
+        let cancelled = false;
         const shouldReportVisible = playbackType === PlayerType.LOCAL && isVisualizerSurfaceVisible;
 
-        window.api.visualizer.setLocalSurfaceVisible(shouldReportVisible);
+        setIsMainSurfaceVisibleSynced(false);
+        void window.api.visualizer
+            .setLocalSurfaceVisible(shouldReportVisible)
+            .then(() => {
+                if (!cancelled) {
+                    setIsMainSurfaceVisibleSynced(shouldReportVisible);
+                }
+            })
+            .catch(() => {
+                if (!cancelled) {
+                    setIsMainSurfaceVisibleSynced(false);
+                }
+            });
 
         return () => {
-            window.api.visualizer.setLocalSurfaceVisible(false);
+            cancelled = true;
         };
     }, [playbackType, isVisualizerSurfaceVisible]);
+
+    useEffect(() => {
+        if (!isElectron()) {
+            return;
+        }
+
+        return () => {
+            void window.api.visualizer.setLocalSurfaceVisible(false).catch(() => {});
+        };
+    }, []);
 
     if (!isElectron() || playbackType !== PlayerType.LOCAL) {
         return null;
     }
 
-    return <VisualizerSystemAudioBridge />;
+    return <VisualizerSystemAudioBridge isMainSurfaceVisibleSynced={isMainSurfaceVisibleSynced} />;
 }
 
-function VisualizerSystemAudioBridge() {
+function VisualizerSystemAudioBridge({
+    isMainSurfaceVisibleSynced,
+}: {
+    isMainSurfaceVisibleSynced: boolean;
+}) {
     const { t } = useTranslation();
     const playbackType = usePlaybackType();
     const { audioExclusiveMode } = useMpvSettings();
@@ -124,6 +152,7 @@ function VisualizerSystemAudioBridge() {
         playbackType === PlayerType.LOCAL &&
         !isExclusiveModeEnabled &&
         isVisualizerSurfaceVisible &&
+        isMainSurfaceVisibleSynced &&
         promptState !== 'loading' &&
         (promptState.consent || sessionAllowCapture);
 
