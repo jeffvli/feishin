@@ -2,20 +2,23 @@ import { useInfiniteQuery } from '@tanstack/react-query';
 import { nanoid } from 'nanoid/non-secure';
 import { useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
-import { createSearchParams, generatePath, useNavigate } from 'react-router';
+import { createSearchParams, useNavigate } from 'react-router';
 
 import { searchQueries } from '/@/renderer/features/search/api/search-api';
+import { handleSearchSongItemSelect } from '/@/renderer/features/search/helpers/search-song-select';
 import { CollapsibleCommandGroup } from '/@/renderer/features/search/components/collapsible-command-group';
 import { CommandItemSelectable } from '/@/renderer/features/search/components/command-item-selectable';
 import { LibraryCommandItem } from '/@/renderer/features/search/components/library-command-item';
 import { FILTER_KEYS } from '/@/renderer/features/shared/utils';
 import { AppRoute } from '/@/renderer/router/routes';
+import { usePlayer } from '/@/renderer/features/player/context/player-context';
 import { useCurrentServer } from '/@/renderer/store';
 import { Box } from '/@/shared/components/box/box';
 import { Button } from '/@/shared/components/button/button';
 import { Spinner } from '/@/shared/components/spinner/spinner';
 import { Text } from '/@/shared/components/text/text';
-import { LibraryItem } from '/@/shared/types/domain-types';
+import { LibraryItem, Song } from '/@/shared/types/domain-types';
+import { Play } from '/@/shared/types/types';
 
 interface SearchSongsSectionProps {
     debouncedQuery: string;
@@ -35,6 +38,7 @@ export function SearchSongsSection({
     query,
 }: SearchSongsSectionProps) {
     const navigate = useNavigate();
+    const player = usePlayer();
     const server = useCurrentServer();
     const { t } = useTranslation();
 
@@ -106,12 +110,13 @@ export function SearchSongsSection({
                         <CommandItemSelectable
                             key={`search-song-${song.id}`}
                             onSelect={() => {
-                                navigate(
-                                    generatePath(AppRoute.LIBRARY_ALBUMS_DETAIL, {
-                                        albumId: song.albumId,
-                                    }),
-                                );
-                                onSelectResult();
+                                handleSearchSongItemSelect(song as Song, {
+                                    navigateToAlbum: (path) => navigate(path),
+                                    onComplete: onSelectResult,
+                                    playSong: (track) => {
+                                        player.addToQueueByData([track], Play.NOW, track.id);
+                                    },
+                                });
                             }}
                             value={`search-song-${song.id}`}
                         >
