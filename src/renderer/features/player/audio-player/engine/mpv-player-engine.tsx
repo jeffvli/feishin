@@ -20,6 +20,7 @@ import {
     usePlayerStore,
     useSettingsStore,
 } from '/@/renderer/store';
+import { useTimestampStoreBase } from '/@/renderer/store/timestamp.store';
 import { logger } from '/@/renderer/utils/logger';
 import { PlayerStatus } from '/@/shared/types/types';
 
@@ -63,6 +64,7 @@ export const MpvPlayerEngine = (props: MpvPlayerEngineProps) => {
     const progressIntervalRef = useRef<NodeJS.Timeout | null>(null);
     const hasPopulatedQueueRef = useRef<boolean>(false);
     const isMountedRef = useRef<boolean>(true);
+    const pendingReconnectSeekRef = useRef<number>(-1);
     const [initializationTick, setInitializationTick] = useState(0);
 
     const { mpvAudioDeviceId, transcode } = usePlaybackSettings();
@@ -77,6 +79,10 @@ export const MpvPlayerEngine = (props: MpvPlayerEngineProps) => {
         };
 
         const handleMpvReconnect = () => {
+            const currentTimestamp = useTimestampStoreBase.getState().timestamp;
+            if (currentTimestamp > 0) {
+                pendingReconnectSeekRef.current = currentTimestamp;
+            }
             handleMpvReload();
         };
 
@@ -166,28 +172,32 @@ export const MpvPlayerEngine = (props: MpvPlayerEngineProps) => {
                     });
                 }
 
-                if (currentSongUrl && !hasPopulatedQueueRef.current && mpvPlayer) {
+                if (currentSongUrl && !hasPopulatedQueueRef.current && mpvPlayer && !isCancelled) {
                     const isDifferentNextSong =
                         playerData.nextSong &&
                         playerData.nextSong.id !== playerData.currentSong?.id;
                     const safeNextSongUrl = isDifferentNextSong ? nextSongUrl : undefined;
                     const shouldPause =
                         usePlayerStore.getState().player.status !== PlayerStatus.PLAYING;
-                    mpvPlayer.setQueue(currentSongUrl, safeNextSongUrl, shouldPause);
-                    hasPopulatedQueueRef.current = true;
                     let seekToAfterInit = -1;
                     if (playerHandoff.pendingLocalSeek > 0 && isMountedRef.current) {
                         seekToAfterInit = playerHandoff.pendingLocalSeek;
                         playerHandoff.pendingLocalSeek = -1;
+                        pendingReconnectSeekRef.current = -1;
+                    } else if (pendingReconnectSeekRef.current > 0 && isMountedRef.current) {
+                        seekToAfterInit = pendingReconnectSeekRef.current;
+                        pendingReconnectSeekRef.current = -1;
                     }
+                    mpvPlayer.setQueue(
+                        currentSongUrl,
+                        safeNextSongUrl,
+                        shouldPause,
+                        seekToAfterInit > 0 ? seekToAfterInit : undefined,
+                    );
+                    hasPopulatedQueueRef.current = true;
                     await new Promise((r) => setTimeout(r, 400));
                     if (isMountedRef.current) {
                         setInitializationTick((t) => t + 1);
-                        if (seekToAfterInit > 0) {
-                            setTimeout(() => {
-                                if (isMountedRef.current) mpvPlayer?.seekTo(seekToAfterInit);
-                            }, 800);
-                        }
                     }
                 }
             }
@@ -373,7 +383,8 @@ export const MpvPlayerEngine = (props: MpvPlayerEngineProps) => {
                 mpvPlayer?.setQueueNext(nextSongUrl);
             },
             onPlayerPlay: () => {
-                replaceMpvQueue(transcode);
+                const resumeTimestamp = useTimestampStoreBase.getState().timestamp;
+                replaceMpvQueue(transcode, resumeTimestamp > 0 ? resumeTimestamp : undefined);
             },
             onQueueCleared: () => {},
             onQueueRestored: () => {
@@ -443,11 +454,14 @@ async function handleMpvAutoNext(transcode: {
     mpvPlayer?.autoNext(nextSongUrl);
 }
 
-async function replaceMpvQueue(transcode: {
-    bitrate?: number | undefined;
-    enabled: boolean;
-    format?: string | undefined;
-}) {
+async function replaceMpvQueue(
+    transcode: {
+        bitrate?: number | undefined;
+        enabled: boolean;
+        format?: string | undefined;
+    },
+    startTime?: number,
+) {
     // Don't override queue if radio is active
     const radioState = useRadioStore.getState();
 
@@ -464,5 +478,5 @@ async function replaceMpvQueue(transcode: {
     const nextSongUrl = isDifferentNextSong
         ? await getSongUrl(playerData.nextSong!, transcode, true)
         : undefined;
-    mpvPlayer?.setQueue(currentSongUrl, nextSongUrl, false);
+    mpvPlayer?.setQueue(currentSongUrl, nextSongUrl, false, startTime);
 }
