@@ -818,7 +818,8 @@
             "input_jellyfinQuickConnectWaiting": "Zure Jellyfin zerbitzarian onarpenaren zain…",
             "input_jellyfinSignInMethod": "Hasi saioa honekin",
             "input_jellyfinSignInMethodPassword": "Pasahitza",
-            "input_jellyfinSignInMethodQuickConnect": "Konexio azkarra"
+            "input_jellyfinSignInMethodQuickConnect": "Konexio azkarra",
+            "input_remoteUrlDescription": "Zerbitzaritik kanpoko ekintzetarako esteken ordez erabiltzeko, adibidez, esteka partekatuetarako. Utzi hutsik nolaz eta zure zerbitzaria helgarria ez den zure saretik kanpoko helbide desberdin baten."
         },
         "addToPlaylist": {
             "input_playlists": "$t(entity.playlist, {\"count\": 2})",
@@ -890,7 +891,8 @@
             "input_homepageUrl": "Hasierako orriaren URLa",
             "input_name": "Izena",
             "title": "Irrati-katea sortu",
-            "success": "Irrati-katea behar bezala sortu da"
+            "success": "Irrati-katea behar bezala sortu da",
+            "input_streamUrl": "Emankizunaren URLa"
         },
         "lyricsExport": {
             "export": "Esportatu letrak",
@@ -1018,7 +1020,21 @@
                 "lyricFollowScrollAlignment": "Letrak lerrokatzeari jarraitzen diote",
                 "lyricAlignment_description": "Letra-testuaren lerrokatze horizontala",
                 "lyricGapSynchronized_description": "Letra-lerro sinkronizatuen arteko tarte bertikala",
-                "lyricGapUnsynchronized_description": "Letra-lerro ez-sinkronizatuen arteko tarte bertikala"
+                "lyricGapUnsynchronized_description": "Letra-lerro ez-sinkronizatuen arteko tarte bertikala",
+                "coverArtSize": "Azaleko artearen tamaina",
+                "lyricFollowScrollAlignment_description": "Lerro aktiboaren posizio bertikala jarraitzen duenean",
+                "lyricLineLeadTime": "Lerroaren nagusitze denbora (ms)",
+                "lyricLineLeadTime_description": "Aurreratu lerro aktiboa milisegundo hauek bere agerraldi unea baino lehenago",
+                "lyricPaddingLeft": "Abestien letren ezkerreko tartea (%)",
+                "lyricPaddingLeft_description": "Ezkerreko tartea abestien letren eremuaren ehunekoa bezala",
+                "lyricPaddingRight": "Abestien letren eskumako tartea (%)",
+                "lyricPaddingRight_description": "Eskumako tartea abestien letren eremuaren ehunekoa bezala",
+                "lyricSizeSynchronized_description": "Letra tamaina abestien letra sinkronizatuentzat (timed)",
+                "lyricSizeUnsynchronized_description": "Letra tamaina ez sinkronizatutako abestien letrentzat (laua)",
+                "lyricOpacityNonActive": "Aktibo ez dagoen abestiaren letraren gardentasuna",
+                "lyricOpacityNonActive_description": "Abesti letraren aktibo ez dauden lerroen gardentasuna",
+                "lyricScaleNonActive": "Aktibo ez dagoen abesti letraren eskala",
+                "lyricScaleNonActive_description": "Aktibo ez dauden abesti letraren lerroen eskala"
             },
             "lyrics": "Letrak",
             "related": "Erlazionatuta",
