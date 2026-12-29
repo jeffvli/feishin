@@ -231,6 +231,10 @@ const TrackRow = memo(
             (e: React.MouseEvent) => {
                 e.preventDefault();
                 e.stopPropagation();
+                if (e.altKey && !e.ctrlKey && !e.metaKey) {
+                    playerContext.addToQueueByData([song], e.shiftKey ? Play.NEXT : Play.LAST);
+                    return;
+                }
                 if (e.ctrlKey || e.metaKey) {
                     internalState.toggleSelected(song);
                 } else if (e.shiftKey) {
@@ -308,7 +312,7 @@ const TrackRow = memo(
                     internalState.setSelected(onlyThisSelected ? [] : [song]);
                 }
             },
-            [internalState, song],
+            [internalState, playerContext, song],
         );
 
         const handleClick = useDoubleClick({

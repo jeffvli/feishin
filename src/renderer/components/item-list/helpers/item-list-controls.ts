@@ -60,6 +60,20 @@ export const useDefaultItemListControls = (args?: UseDefaultItemListControlsArgs
                     return;
                 }
 
+                if (
+                    event.altKey &&
+                    !event.ctrlKey &&
+                    !event.metaKey &&
+                    item._itemType === LibraryItem.SONG
+                ) {
+                    event.preventDefault();
+                    playerRef.current.addToQueueByData(
+                        [item as Song],
+                        event.shiftKey ? Play.NEXT : Play.LAST,
+                    );
+                    return;
+                }
+
                 // Extract rowId from the item
                 const rowId = internalState.extractRowId(item);
                 if (!rowId) return;
