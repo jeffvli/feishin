@@ -17,6 +17,7 @@ export enum ServerFeature {
     REPORT_PLAYBACK = 'reportPlayback',
     SERVER_PLAY_QUEUE = 'serverPlayQueue',
     SHARING_ALBUM_SONG = 'sharingAlbumSong',
+    SHARING_PLAYLIST = 'sharingPlaylist',
     SIMILAR_SONGS_MUSIC_FOLDER = 'similarSongsMusicFolder',
     TAGS = 'tags',
     TOP_SONGS_BY_ARTIST_ID = 'topSongsByArtistId',
