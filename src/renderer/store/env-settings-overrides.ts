@@ -283,7 +283,7 @@ const ENV_SETTING_SPECS: EnvSettingSpec[] = [
     },
     {
         key: 'FS_GENERAL_SIDEBAR_IMAGE_EXPAND',
-        path: ['general', 'sidebarImageExpand'],
+        path: ['general', 'sidebarImageEnabled'],
         type: 'bool',
     },
     {
