@@ -20,6 +20,6 @@ export const canHandleVisualizerDisplayMedia = (): boolean => {
     return isLocalVisualizerSurfaceVisible;
 };
 
-ipcMain.on('visualizer-set-local-surface-visible', (_event, visible: boolean) => {
+ipcMain.handle('visualizer-set-local-surface-visible', (_event, visible: boolean) => {
     setLocalVisualizerSurfaceVisible(Boolean(visible));
 });
