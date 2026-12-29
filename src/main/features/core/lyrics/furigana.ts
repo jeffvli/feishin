@@ -52,11 +52,9 @@ export const convertFurigana = async (text: string): Promise<string> => {
         return text;
     }
 
-    const KuroshiroClass = (Kuroshiro as any).default || Kuroshiro;
-
-    // check if the text contains any Japanese kana (to distinguish Japanese from Chinese text, which shares Kanji)
-    // If no Japanese kana is detected, skip processing
-    if (!KuroshiroClass.Util.hasKana(text)) return text;
+    // Kanji-only lines contain no kana, so check for any Japanese character here
+    // Non-Japanese lyrics (Chinese, which shares kanji) are filtered out by the caller before per-line conversion
+    if (!hasJapanese(text)) return text;
 
     try {
         const kuroshiro = await getKuroshiro();
@@ -90,9 +88,8 @@ export const convertRomaji = async (text: string): Promise<string> => {
         return text;
     }
 
-    const KuroshiroClass = (Kuroshiro as any).default || Kuroshiro;
-
-    if (!KuroshiroClass.Util.hasKana(text)) return '';
+    // Kanji-only lines contain no kana, check for any Japanese character here
+    if (!hasJapanese(text)) return '';
 
     try {
         const kuroshiro = await getKuroshiro();
@@ -137,9 +134,8 @@ export const convertRomajiTokens = async (text: string): Promise<RomajiToken[]> 
         return [];
     }
 
-    const KuroshiroClass = (Kuroshiro as any).default || Kuroshiro;
-
-    if (!KuroshiroClass.Util.hasKana(text)) {
+    // Kanji-only lines contain no kana, check for any Japanese character here
+    if (!hasJapanese(text)) {
         return [];
     }
 
