@@ -6,9 +6,10 @@ import styles from './drag-preview.module.css';
 import { useItemImageUrl } from '/@/renderer/components/item-image/item-image';
 import { useImagePlaceholderPriority } from '/@/renderer/store';
 import { Icon } from '/@/shared/components/icon/icon';
-import { useImageHashUrl } from '/@/shared/hooks/use-image-hash-url';
+import { ImagePlaceholder } from '/@/shared/components/image/image';
 import { LibraryItem } from '/@/shared/types/domain-types';
 import { DragData, DragTarget } from '/@/shared/types/drag-and-drop';
+import { decodeImageHash, type ImageHashSource } from '/@/shared/utils/image-hash';
 
 interface DragPreviewProps {
     data: DragData;
@@ -39,18 +40,9 @@ export const DragPreview = memo(({ data }: DragPreviewProps) => {
         itemType: data.itemType || LibraryItem.SONG,
         type: 'table',
     });
-    const item = firstItem as
-        | undefined
-        | {
-              blurHash?: null | string;
-              dominantColor?: null | string;
-              thumbHash?: null | string;
-          };
     const imagePlaceholderPriority = useImagePlaceholderPriority();
-    const hashUrl = useImageHashUrl(
-        item?.thumbHash,
-        item?.blurHash,
-        item?.dominantColor,
+    const placeholder = decodeImageHash(
+        firstItem as ImageHashSource | undefined,
         imagePlaceholderPriority,
     );
 
@@ -60,19 +52,9 @@ export const DragPreview = memo(({ data }: DragPreviewProps) => {
         <div className={styles.container}>
             <div className={styles.preview}>
                 <div className={styles.content}>
-                    {itemImage || hashUrl ? (
-                        <div
-                            className={styles['image-container']}
-                            style={
-                                hashUrl
-                                    ? {
-                                          backgroundImage: `url(${hashUrl})`,
-                                          backgroundPosition: 'center',
-                                          backgroundSize: 'cover',
-                                      }
-                                    : undefined
-                            }
-                        >
+                    {itemImage || placeholder ? (
+                        <div className={styles['image-container']}>
+                            {placeholder && <ImagePlaceholder value={placeholder} />}
                             {itemImage ? (
                                 <img alt={itemName} className={styles.image} src={itemImage} />
                             ) : null}

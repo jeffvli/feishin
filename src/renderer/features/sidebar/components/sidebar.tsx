@@ -43,13 +43,13 @@ import { Center } from '/@/shared/components/center/center';
 import { Divider } from '/@/shared/components/divider/divider';
 import { Group } from '/@/shared/components/group/group';
 import { Icon } from '/@/shared/components/icon/icon';
-import { ImageUnloader } from '/@/shared/components/image/image';
+import { ImagePlaceholder, ImageUnloader } from '/@/shared/components/image/image';
 import { ScrollArea } from '/@/shared/components/scroll-area/scroll-area';
 import { Text } from '/@/shared/components/text/text';
 import { Tooltip } from '/@/shared/components/tooltip/tooltip';
-import { useImageHashUrl } from '/@/shared/hooks/use-image-hash-url';
 import { ExplicitStatus, LibraryItem } from '/@/shared/types/domain-types';
 import { Platform } from '/@/shared/types/types';
+import { decodeImageHash } from '/@/shared/utils/image-hash';
 
 const SidebarPlaylistSection = () => {
     const isAddDragActive = useSidebarPlaylistAddDragMonitor();
@@ -184,11 +184,8 @@ const SidebarImage = () => {
         type: 'sidebar',
     });
     const imagePlaceholderPriority = useImagePlaceholderPriority();
-    const songHashUrl = useImageHashUrl(
-        currentSong?.thumbHash,
-        currentSong?.blurHash,
-        imagePlaceholderPriority,
-    );
+    const placeholder =
+        imageUrl && !isRadioActive ? decodeImageHash(currentSong, imagePlaceholderPriority) : null;
 
     const radioImageUrl = useItemImageUrl({
         id: isRadioActive ? currentStationArt?.imageId || undefined : undefined,
@@ -251,24 +248,16 @@ const SidebarImage = () => {
                         <Icon color="muted" icon="radio" size="40%" />
                     </Center>
                 ) : imageUrl ? (
-                    <img
+                    <div
                         className={clsx(styles.sidebarImage, {
                             [styles.censored]:
                                 currentSong?.explicitStatus === ExplicitStatus.EXPLICIT &&
                                 blurExplicitImages,
                         })}
-                        loading="eager"
-                        src={imageUrl}
-                        style={
-                            songHashUrl
-                                ? {
-                                      backgroundImage: `url(${songHashUrl})`,
-                                      backgroundPosition: 'center',
-                                      backgroundSize: 'cover',
-                                  }
-                                : undefined
-                        }
-                    />
+                    >
+                        {placeholder && <ImagePlaceholder value={placeholder} />}
+                        <img className={styles.sidebarImage} loading="eager" src={imageUrl} />
+                    </div>
                 ) : (
                     <ImageUnloader icon="emptySongImage" />
                 )}
