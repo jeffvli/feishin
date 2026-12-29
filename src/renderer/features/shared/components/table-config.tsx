@@ -16,6 +16,7 @@ import { useTranslation } from 'react-i18next';
 
 import styles from './table-config.module.css';
 
+import { isTableColumnVisible } from '/@/renderer/components/item-list/helpers/parse-table-columns';
 import { ItemTableListColumnConfig } from '/@/renderer/components/item-list/types';
 import { AlbumGroupMetadataConfig } from '/@/renderer/features/shared/components/album-group-metadata-config';
 import {
@@ -27,6 +28,8 @@ import {
     ItemListSettings,
     useSettingsStore,
     useSettingsStoreActions,
+    useShowFavorites,
+    useShowRatings,
 } from '/@/renderer/store';
 import { ActionIcon, ActionIconGroup } from '/@/shared/components/action-icon/action-icon';
 import { Badge } from '/@/shared/components/badge/badge';
@@ -421,13 +424,19 @@ const TableColumnConfig = ({
     value: ItemTableListColumnConfig[];
 }) => {
     const { t } = useTranslation();
+    const showFavorites = useShowFavorites();
+    const showRatings = useShowRatings();
 
     const valueRef = useRef(value);
     const onChangeRef = useRef(onChange);
+    const showFavoritesRef = useRef(showFavorites);
+    const showRatingsRef = useRef(showRatings);
 
     useLayoutEffect(() => {
         valueRef.current = value;
         onChangeRef.current = onChange;
+        showFavoritesRef.current = showFavorites;
+        showRatingsRef.current = showRatings;
     });
 
     const labelMap = useMemo(() => {
@@ -451,18 +460,50 @@ const TableColumnConfig = ({
     const handleMoveUp = useCallback((item: ItemTableListColumnConfig) => {
         const currentValue = valueRef.current;
         const index = currentValue.findIndex((v) => v.id === item.id);
-        if (index === 0) return;
+        if (index <= 0) return;
+
+        const visibilityOptions = {
+            showFavorites: showFavoritesRef.current,
+            showRatings: showRatingsRef.current,
+        };
+
+        let targetIndex = -1;
+        for (let i = index - 1; i >= 0; i--) {
+            if (isTableColumnVisible(currentValue[i].id, visibilityOptions)) {
+                targetIndex = i;
+                break;
+            }
+        }
+
+        if (targetIndex === -1) return;
+
         const newValues = [...currentValue];
-        [newValues[index], newValues[index - 1]] = [newValues[index - 1], newValues[index]];
+        [newValues[index], newValues[targetIndex]] = [newValues[targetIndex], newValues[index]];
         onChangeRef.current(newValues);
     }, []);
 
     const handleMoveDown = useCallback((item: ItemTableListColumnConfig) => {
         const currentValue = valueRef.current;
         const index = currentValue.findIndex((v) => v.id === item.id);
-        if (index === currentValue.length - 1) return;
+        if (index === -1 || index >= currentValue.length - 1) return;
+
+        const visibilityOptions = {
+            showFavorites: showFavoritesRef.current,
+            showRatings: showRatingsRef.current,
+        };
+
+        let targetIndex = -1;
+        for (let i = index + 1; i < currentValue.length; i++) {
+            if (isTableColumnVisible(currentValue[i].id, visibilityOptions)) {
+                targetIndex = i;
+                break;
+            }
+        }
+
+        if (targetIndex === -1) return;
+
         const newValues = [...currentValue];
-        [newValues[index], newValues[index + 1]] = [newValues[index + 1], newValues[index]];
+        [newValues[index], newValues[targetIndex]] = [newValues[targetIndex], newValues[index]];
         onChangeRef.current(newValues);
     }, []);
 
@@ -557,8 +598,13 @@ const TableColumnConfig = ({
 
     const [searchColumns, setSearchColumns] = useDebouncedState('', 300);
 
+    const visibleValue = useMemo(
+        () => value.filter((v) => isTableColumnVisible(v.id, { showFavorites, showRatings })),
+        [showFavorites, showRatings, value],
+    );
+
     const fuse = useMemo(() => {
-        return new Fuse(value, {
+        return new Fuse(visibleValue, {
             getFn: (obj) => {
                 return labelMap[obj.id] || '';
             },
@@ -567,21 +613,21 @@ const TableColumnConfig = ({
             keys: ['id', 'label'],
             threshold: 0.3,
         });
-    }, [value, labelMap]);
+    }, [visibleValue, labelMap]);
 
     const filteredColumns = useMemo(() => {
         if (!searchColumns.trim()) {
-            return value.map((item) => ({ item, matches: null }));
+            return visibleValue.map((item) => ({ item, matches: null }));
         }
 
         const results = fuse.search(searchColumns);
         const resultMap = new Map(results.map((result) => [result.item.id, result.matches]));
 
-        return value.map((item) => ({
+        return visibleValue.map((item) => ({
             item,
             matches: resultMap.get(item.id) || null,
         }));
-    }, [value, searchColumns, fuse]);
+    }, [visibleValue, searchColumns, fuse]);
 
     const handleReorder = useCallback((idFrom: string, idTo: string, edge: Edge | null) => {
         const currentValue = valueRef.current;

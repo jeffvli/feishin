@@ -1326,23 +1326,28 @@ export const ItemDetailList = ({
 
     const internalState = useItemListState(getDataFn, extractRowIdSong);
 
+    const showFavorites = useShowFavorites();
+    const showRatings = useShowRatings();
     const tableConfig = useSettingsStore((state) => state.lists[listKey]?.detail);
     const trackColumns = useMemo((): ItemTableListColumnConfig[] => {
         const raw = tableConfig?.columns;
         if (raw && raw.length > 0) {
-            return parseTableColumns(raw);
+            return parseTableColumns(raw, { showFavorites, showRatings });
         }
-        return pickTableColumns({
-            columns: SONG_TABLE_COLUMNS,
-            enabledColumns: [
-                TableColumn.TRACK_NUMBER,
-                TableColumn.TITLE,
-                TableColumn.DURATION,
-                TableColumn.USER_FAVORITE,
-                TableColumn.USER_RATING,
-            ],
-        });
-    }, [tableConfig?.columns]);
+        return parseTableColumns(
+            pickTableColumns({
+                columns: SONG_TABLE_COLUMNS,
+                enabledColumns: [
+                    TableColumn.TRACK_NUMBER,
+                    TableColumn.TITLE,
+                    TableColumn.DURATION,
+                    TableColumn.USER_FAVORITE,
+                    TableColumn.USER_RATING,
+                ],
+            }),
+            { showFavorites, showRatings },
+        );
+    }, [showFavorites, showRatings, tableConfig?.columns]);
     const trackTableSize = tableConfig?.size ?? 'default';
     const enableRowHoverHighlight = tableConfig?.enableRowHoverHighlight ?? true;
     const enableAlternateRowColors = tableConfig?.enableAlternateRowColors ?? false;

@@ -16,6 +16,7 @@ import { ItemTableListColumn } from '/@/renderer/components/item-list/item-table
 import { TableColumnHeaderContainer } from '/@/renderer/components/item-list/item-table-list/item-table-list-column';
 import { ItemTableListColumnConfig } from '/@/renderer/components/item-list/types';
 import { usePlayer } from '/@/renderer/features/player/context/player-context';
+import { useShowFavorites, useShowRatings } from '/@/renderer/store';
 import { Table } from '/@/shared/components/table/table';
 import { LibraryItem } from '/@/shared/types/domain-types';
 
@@ -56,6 +57,8 @@ export const SimpleItemTable = ({
 }: SimpleItemTableProps) => {
     const tableId = useId();
     const playerContext = usePlayer();
+    const showFavorites = useShowFavorites();
+    const showRatings = useShowRatings();
 
     // Filter out pinned columns by setting pinned to null
     const columnsWithoutPinning = useMemo(
@@ -69,8 +72,8 @@ export const SimpleItemTable = ({
 
     // Parse columns (filters disabled and sorts by pinned position, but we've removed pinning)
     const parsedColumns = useMemo(
-        () => parseTableColumns(columnsWithoutPinning),
-        [columnsWithoutPinning],
+        () => parseTableColumns(columnsWithoutPinning, { showFavorites, showRatings }),
+        [columnsWithoutPinning, showFavorites, showRatings],
     );
 
     // Create extractRowId function

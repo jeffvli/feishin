@@ -16,6 +16,7 @@ import { useTranslation } from 'react-i18next';
 
 import styles from './table-config.module.css';
 
+import { isTableColumnVisible } from '/@/renderer/components/item-list/helpers/parse-table-columns';
 import { ListConfigTable } from '/@/renderer/features/shared/components/list-config-menu';
 import {
     DataGridProps,
@@ -23,6 +24,8 @@ import {
     ItemListSettings,
     useSettingsStore,
     useSettingsStoreActions,
+    useShowFavorites,
+    useShowRatings,
 } from '/@/renderer/store';
 import { ActionIcon, ActionIconGroup } from '/@/shared/components/action-icon/action-icon';
 import { Badge } from '/@/shared/components/badge/badge';
@@ -294,13 +297,19 @@ const GridRowConfig = ({
     value: ItemGridListRowConfig[];
 }) => {
     const { t } = useTranslation();
+    const showFavorites = useShowFavorites();
+    const showRatings = useShowRatings();
 
     const valueRef = useRef(value);
     const onChangeRef = useRef(onChange);
+    const showFavoritesRef = useRef(showFavorites);
+    const showRatingsRef = useRef(showRatings);
 
     useLayoutEffect(() => {
         valueRef.current = value;
         onChangeRef.current = onChange;
+        showFavoritesRef.current = showFavorites;
+        showRatingsRef.current = showRatings;
     });
 
     const labelMap = useMemo(() => {
@@ -324,18 +333,50 @@ const GridRowConfig = ({
     const handleMoveUp = useCallback((item: ItemGridListRowConfig) => {
         const currentValue = valueRef.current;
         const index = currentValue.findIndex((v) => v.id === item.id);
-        if (index === 0) return;
+        if (index <= 0) return;
+
+        const visibilityOptions = {
+            showFavorites: showFavoritesRef.current,
+            showRatings: showRatingsRef.current,
+        };
+
+        let targetIndex = -1;
+        for (let i = index - 1; i >= 0; i--) {
+            if (isTableColumnVisible(currentValue[i].id, visibilityOptions)) {
+                targetIndex = i;
+                break;
+            }
+        }
+
+        if (targetIndex === -1) return;
+
         const newValues = [...currentValue];
-        [newValues[index], newValues[index - 1]] = [newValues[index - 1], newValues[index]];
+        [newValues[index], newValues[targetIndex]] = [newValues[targetIndex], newValues[index]];
         onChangeRef.current(newValues);
     }, []);
 
     const handleMoveDown = useCallback((item: ItemGridListRowConfig) => {
         const currentValue = valueRef.current;
         const index = currentValue.findIndex((v) => v.id === item.id);
-        if (index === currentValue.length - 1) return;
+        if (index === -1 || index >= currentValue.length - 1) return;
+
+        const visibilityOptions = {
+            showFavorites: showFavoritesRef.current,
+            showRatings: showRatingsRef.current,
+        };
+
+        let targetIndex = -1;
+        for (let i = index + 1; i < currentValue.length; i++) {
+            if (isTableColumnVisible(currentValue[i].id, visibilityOptions)) {
+                targetIndex = i;
+                break;
+            }
+        }
+
+        if (targetIndex === -1) return;
+
         const newValues = [...currentValue];
-        [newValues[index], newValues[index + 1]] = [newValues[index + 1], newValues[index]];
+        [newValues[index], newValues[targetIndex]] = [newValues[targetIndex], newValues[index]];
         onChangeRef.current(newValues);
     }, []);
 
@@ -365,8 +406,13 @@ const GridRowConfig = ({
 
     const [searchRows, setSearchRows] = useDebouncedState('', 300);
 
+    const visibleValue = useMemo(
+        () => value.filter((v) => isTableColumnVisible(v.id, { showFavorites, showRatings })),
+        [showFavorites, showRatings, value],
+    );
+
     const fuse = useMemo(() => {
-        return new Fuse(value, {
+        return new Fuse(visibleValue, {
             getFn: (obj) => {
                 return labelMap[obj.id] || '';
             },
@@ -375,21 +421,21 @@ const GridRowConfig = ({
             keys: ['id', 'label'],
             threshold: 0.3,
         });
-    }, [value, labelMap]);
+    }, [visibleValue, labelMap]);
 
     const filteredRows = useMemo(() => {
         if (!searchRows.trim()) {
-            return value.map((item) => ({ item, matches: null }));
+            return visibleValue.map((item) => ({ item, matches: null }));
         }
 
         const results = fuse.search(searchRows);
         const resultMap = new Map(results.map((result) => [result.item.id, result.matches]));
 
-        return value.map((item) => ({
+        return visibleValue.map((item) => ({
             item,
             matches: resultMap.get(item.id) || null,
         }));
-    }, [value, searchRows, fuse]);
+    }, [visibleValue, searchRows, fuse]);
 
     const handleReorder = useCallback((idFrom: string, idTo: string, edge: Edge | null) => {
         const currentValue = valueRef.current;

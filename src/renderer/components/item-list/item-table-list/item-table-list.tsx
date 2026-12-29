@@ -29,7 +29,10 @@ import {
     ItemListStateItemWithRequiredProperties,
     useItemListState,
 } from '/@/renderer/components/item-list/helpers/item-list-state';
-import { parseTableColumns } from '/@/renderer/components/item-list/helpers/parse-table-columns';
+import {
+    isTableColumnVisible,
+    parseTableColumns,
+} from '/@/renderer/components/item-list/helpers/parse-table-columns';
 import { useListHotkeys } from '/@/renderer/components/item-list/helpers/use-list-hotkeys';
 import { useContainerWidthTracking } from '/@/renderer/components/item-list/item-table-list/hooks/use-container-width-tracking';
 import { useRowInteractionDelegate } from '/@/renderer/components/item-list/item-table-list/hooks/use-row-interaction-delegate';
@@ -80,6 +83,8 @@ import {
     useAlbumGroupShowFavoriteRating,
     useAlbumGroupVerticalLayout,
     usePlayerStore,
+    useShowFavorites,
+    useShowRatings,
 } from '/@/renderer/store';
 import { animationProps } from '/@/shared/components/animations/animation-props';
 import { useFocusWithin } from '/@/shared/hooks/use-focus-within';
@@ -1281,6 +1286,8 @@ const BaseItemTableList = ({
 }: ItemTableListProps) => {
     const { playlistId: routePlaylistId } = useParams() as { playlistId?: string };
     const tableId = useId();
+    const showFavorites = useShowFavorites();
+    const showRatings = useShowRatings();
     const albumGroupImageSize = useAlbumGroupImageSize();
     const albumGroupItems = useAlbumGroupItems();
     const albumGroupShowFavoriteRating = useAlbumGroupShowFavoriteRating();
@@ -1319,9 +1326,14 @@ const BaseItemTableList = ({
     const [centerContainerWidth, setCenterContainerWidth] = useState(0);
     const [totalContainerWidth, setTotalContainerWidth] = useState(0);
 
+    const visibleColumns = useMemo(
+        () => columns.filter((c) => isTableColumnVisible(c.id, { showFavorites, showRatings })),
+        [columns, showFavorites, showRatings],
+    );
+
     const columnsForLayout = useMemo(
-        () => appendLayoutFillColumn(columns, autoFitColumns),
-        [autoFitColumns, columns],
+        () => appendLayoutFillColumn(visibleColumns, autoFitColumns),
+        [autoFitColumns, visibleColumns],
     );
 
     const {
