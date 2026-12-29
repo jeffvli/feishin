@@ -124,18 +124,11 @@ export async function getMediaInfo(
         'GetMediaInfo',
         '<InstanceID>0</InstanceID>',
     );
-    const unescapeXml = (s: string) =>
-        s
-            .replace(/&amp;/g, '&')
-            .replace(/&lt;/g, '<')
-            .replace(/&gt;/g, '>')
-            .replace(/&apos;/g, "'")
-            .replace(/&quot;/g, '"');
     const currentMatch = xml.match(/<CurrentURI>([\s\S]*?)<\/CurrentURI>/);
     const nextMatch = xml.match(/<NextURI>([\s\S]*?)<\/NextURI>/);
     return {
-        currentUri: currentMatch ? unescapeXml(currentMatch[1].trim()) : '',
-        nextUri: nextMatch ? unescapeXml(nextMatch[1].trim()) : '',
+        currentUri: currentMatch ? unescapeReportedUri(currentMatch[1].trim()) : '',
+        nextUri: nextMatch ? unescapeReportedUri(nextMatch[1].trim()) : '',
     };
 }
 
@@ -158,13 +151,7 @@ export async function getPositionInfo(
     const relTimeMatch = xml.match(/<RelTime>(.*?)<\/RelTime>/);
     const durationMatch = xml.match(/<TrackDuration>(.*?)<\/TrackDuration>/);
     const trackUriMatch = xml.match(/<TrackURI>(.*?)<\/TrackURI>/);
-    const rawUri = trackUriMatch?.[1] ?? '';
-    const trackUri = rawUri
-        .replace(/&amp;/g, '&')
-        .replace(/&lt;/g, '<')
-        .replace(/&gt;/g, '>')
-        .replace(/&apos;/g, "'")
-        .replace(/&quot;/g, '"');
+    const trackUri = unescapeReportedUri(trackUriMatch?.[1] ?? '');
     return {
         duration: durationMatch ? parseTime(durationMatch[1]) : 0,
         position: relTimeMatch ? parseTime(relTimeMatch[1]) : 0,
@@ -384,6 +371,26 @@ export async function setVolume(device: DlnaDevice, volume: number): Promise<voi
 export async function stop(device: DlnaDevice): Promise<void> {
     playerLog('Stop');
     await soapRequest(device.controlUrl, AVT, 'Stop', `<InstanceID>0</InstanceID>`);
+}
+
+// Decode a URI a renderer reports back (TrackURI, CurrentURI, NextURI). Some renderers escape it
+// twice: upmpdcli 1.10.2 answers `...?apiKey=x&amp;amp;playSessionId=` for a URI sent as
+// `...?apiKey=x&playSessionId=`. A single decode leaves `&amp;` behind, the URI never equals the
+// queued one, and a gapless switch to the next track goes unnoticed (the app then replays that
+// track after the renderer stops). Decode until stable; a real URI never holds a literal entity.
+export function unescapeReportedUri(raw: string): string {
+    let uri = raw;
+    for (let pass = 0; pass < 3; pass++) {
+        const decoded = uri
+            .replace(/&amp;/g, '&')
+            .replace(/&lt;/g, '<')
+            .replace(/&gt;/g, '>')
+            .replace(/&apos;/g, "'")
+            .replace(/&quot;/g, '"');
+        if (decoded === uri) break;
+        uri = decoded;
+    }
+    return uri;
 }
 
 function buildDIDL(metadata: TrackMetadata, url: string, mimeType: string): string {

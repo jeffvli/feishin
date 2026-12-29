@@ -46,6 +46,7 @@ import {
     setVolume,
     stop,
     TrackMetadata,
+    unescapeReportedUri,
 } from './soap-client';
 import { discoverDevices } from './ssdp-discovery';
 
@@ -671,12 +672,8 @@ function handleEventNotify(body: string): void {
         .replace(/&quot;/g, '"');
     const uriMatch = innerXml.match(/<AVTransportURI[^>]+\bval="([^"]*)"/);
     if (!uriMatch) return;
-    const newUri = uriMatch[1]
-        .replace(/&amp;/g, '&')
-        .replace(/&lt;/g, '<')
-        .replace(/&gt;/g, '>')
-        .replace(/&apos;/g, "'")
-        .replace(/&quot;/g, '"');
+    // Same double-escaping tolerance as the polled URIs (see unescapeReportedUri).
+    const newUri = unescapeReportedUri(uriMatch[1]);
     if (!newUri || newUri === lastCommandedUri) {
         if (
             lastQueuedNextUri &&
