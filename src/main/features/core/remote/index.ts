@@ -26,11 +26,13 @@ import {
 import { PlayerRepeat, PlayerStatus, SongState } from '/@/shared/types/types';
 
 let mprisPlayer: any | undefined;
+let setMprisPositionAnchor: ((timeSec: number) => unknown) | undefined;
 
 async function initMpris() {
     if (isLinux()) {
         const mpris = await import('../../linux/mpris');
         mprisPlayer = mpris.mprisPlayer;
+        setMprisPositionAnchor = mpris.setPositionAnchor;
     }
 }
 
@@ -752,9 +754,7 @@ const enableServer = (config: RemoteConfig): Promise<void> => {
                             }
                             case 'position': {
                                 const { position } = json;
-                                if (mprisPlayer) {
-                                    mprisPlayer.getPosition = () => position * 1e6;
-                                }
+                                setMprisPositionAnchor?.(position);
                                 getMainWindow()?.webContents.send('request-position', {
                                     position,
                                 });

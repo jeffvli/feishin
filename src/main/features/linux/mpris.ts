@@ -26,30 +26,85 @@ const hasData = (): boolean => {
     return mprisPlayer.metadata && !!mprisPlayer.metadata['mpris:trackid'];
 };
 
+// Players push position updates periodically (e.g. 500ms for mpv). Interpolate between
+// updates so MPRIS Position advances smoothly instead of stepping in coarse chunks.
+const MAX_POSITION_EXTRAPOLATION_MS = 2000;
+let positionUs = 0;
+let positionUpdatedAt = performance.now();
+
+const getPositionUs = (): number => {
+    if (mprisPlayer.playbackStatus !== 'Playing') {
+        return positionUs;
+    }
+
+    const elapsedMs = Math.min(
+        Math.max(0, performance.now() - positionUpdatedAt),
+        MAX_POSITION_EXTRAPOLATION_MS,
+    );
+    const rate =
+        typeof mprisPlayer.rate === 'number' &&
+        Number.isFinite(mprisPlayer.rate) &&
+        mprisPlayer.rate > 0
+            ? mprisPlayer.rate
+            : 1.0;
+    const estimatedUs = Math.round(positionUs + elapsedMs * 1000 * rate);
+    const lengthUs = mprisPlayer.metadata?.['mpris:length'];
+
+    if (typeof lengthUs === 'number' && lengthUs > 0) {
+        return Math.min(estimatedUs, lengthUs);
+    }
+
+    return estimatedUs;
+};
+
+const setPositionAnchor = (timeSec: number): null | number => {
+    if (typeof timeSec !== 'number' || !Number.isFinite(timeSec)) {
+        return null;
+    }
+
+    positionUs = Math.max(0, Math.round(timeSec * 1e6));
+    positionUpdatedAt = performance.now();
+    return positionUs;
+};
+
+const setPlaybackStatus = (nextStatus: 'Paused' | 'Playing' | 'Stopped') => {
+    const prevStatus = mprisPlayer.playbackStatus;
+    if (nextStatus === 'Playing' && prevStatus !== 'Playing') {
+        positionUpdatedAt = performance.now();
+    } else if (nextStatus !== 'Playing' && prevStatus === 'Playing') {
+        positionUs = getPositionUs();
+        positionUpdatedAt = performance.now();
+    }
+
+    mprisPlayer.playbackStatus = nextStatus;
+};
+
+mprisPlayer.getPosition = getPositionUs;
+
 mprisPlayer.on('stop', () => {
     getMainWindow()?.webContents.send('renderer-player-stop');
-    mprisPlayer.playbackStatus = 'Paused';
+    setPlaybackStatus('Paused');
 });
 
 mprisPlayer.on('pause', () => {
     if (!hasData()) return;
     getMainWindow()?.webContents.send('renderer-player-pause');
-    mprisPlayer.playbackStatus = 'Paused';
+    setPlaybackStatus('Paused');
 });
 
 mprisPlayer.on('play', () => {
     if (!hasData()) return;
     getMainWindow()?.webContents.send('renderer-player-play');
-    mprisPlayer.playbackStatus = 'Playing';
+    setPlaybackStatus('Playing');
 });
 
 mprisPlayer.on('playpause', () => {
     if (!hasData()) return;
     getMainWindow()?.webContents.send('renderer-player-play-pause');
     if (mprisPlayer.playbackStatus !== 'Playing') {
-        mprisPlayer.playbackStatus = 'Playing';
+        setPlaybackStatus('Playing');
     } else {
-        mprisPlayer.playbackStatus = 'Paused';
+        setPlaybackStatus('Paused');
     }
 });
 
@@ -58,7 +113,7 @@ mprisPlayer.on('next', () => {
     getMainWindow()?.webContents.send('renderer-player-next');
 
     if (mprisPlayer.playbackStatus !== 'Playing') {
-        mprisPlayer.playbackStatus = 'Playing';
+        setPlaybackStatus('Playing');
     }
 });
 
@@ -67,7 +122,7 @@ mprisPlayer.on('previous', () => {
     getMainWindow()?.webContents.send('renderer-player-previous');
 
     if (mprisPlayer.playbackStatus !== 'Playing') {
-        mprisPlayer.playbackStatus = Player.PLAYBACK_STATUS_PLAYING;
+        setPlaybackStatus('Playing');
     }
 });
 
@@ -114,11 +169,15 @@ mprisPlayer.on('raise', () => {
 });
 
 ipcMain.on('update-position', (_event, arg: number) => {
-    mprisPlayer.getPosition = () => arg * 1e6;
+    setPositionAnchor(arg);
 });
 
-ipcMain.on('update-seek', (_event, arg) => {
-    mprisPlayer.seeked(arg * 1e6);
+ipcMain.on('update-seek', (_event, arg: number) => {
+    const anchoredUs = setPositionAnchor(arg);
+    if (anchoredUs === null) {
+        return;
+    }
+    mprisPlayer.seeked(anchoredUs);
 });
 
 ipcMain.on('update-volume', (_event, volume) => {
@@ -126,12 +185,13 @@ ipcMain.on('update-volume', (_event, volume) => {
 });
 
 ipcMain.on('update-playback', (_event, status: PlayerStatus) => {
-    mprisPlayer.playbackStatus =
+    setPlaybackStatus(
         status === PlayerStatus.PLAYING
             ? 'Playing'
             : status === PlayerStatus.STOPPED
               ? 'Stopped'
-              : 'Paused';
+              : 'Paused',
+    );
 });
 
 const REPEAT_TO_MPRIS: Record<PlayerRepeat, string> = {
@@ -157,6 +217,7 @@ ipcMain.on(
     (_event, song: QueueSong | undefined, imageUrl: null | string | undefined) => {
         try {
             if (!song?.id) {
+                setPositionAnchor(0);
                 mprisPlayer.metadata = {};
                 return;
             }
@@ -215,4 +276,4 @@ ipcMain.on(
     },
 );
 
-export { mprisPlayer };
+export { mprisPlayer, setPositionAnchor };
