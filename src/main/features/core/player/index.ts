@@ -281,15 +281,20 @@ const quit = async (instance?: MpvAPI | null) => {
             // from sleep), that reply never arrives, so this must not be allowed to hang
             // forever - fall back to killing the process directly.
             let timedOut = false;
-            await Promise.race([
-                mpv.quit(),
-                new Promise((resolve) => {
-                    setTimeout(() => {
-                        timedOut = true;
-                        resolve(undefined);
-                    }, QUIT_TIMEOUT_MS);
-                }),
-            ]);
+            let timeoutId: ReturnType<typeof setTimeout> | undefined;
+            try {
+                await Promise.race([
+                    mpv.quit(),
+                    new Promise((resolve) => {
+                        timeoutId = setTimeout(() => {
+                            timedOut = true;
+                            resolve(undefined);
+                        }, QUIT_TIMEOUT_MS);
+                    }),
+                ]);
+            } finally {
+                clearTimeout(timeoutId);
+            }
 
             if (timedOut) {
                 killMpvProcess(mpv);
@@ -786,9 +791,8 @@ const cleanupMpv = async (force = false) => {
     const instance = getMpvInstance();
     if (instance) {
         try {
-            if (!force) {
-                await instance.stop();
-            }
+            // Skip instance.stop(): it is an untimed IPC command that can hang forever
+            // if mpv is wedged, making quit()'s timeout and kill fallback unreachable.
             await quit(instance);
         } catch (err: any | NodeMpvError) {
             mpvLog({ action: `Failed to cleanup mpv` }, err);
