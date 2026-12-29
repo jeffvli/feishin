@@ -1263,7 +1263,7 @@ export const usePlayerStoreBase = createWithEqualityFn<PlayerState>()(
                         ? state.queue.shuffled.length
                         : queue.items.length;
 
-                    const isStopped = state.player.status === PlayerStatus.STOPPED;
+                    const shouldResumePlayback = state.player.status !== PlayerStatus.PLAYING;
 
                     if (repeat === PlayerRepeat.ONE) {
                         // Manual next while repeat-one is active should still advance in the queue.
@@ -1274,7 +1274,7 @@ export const usePlayerStoreBase = createWithEqualityFn<PlayerState>()(
                             state.player.playerNum = 1;
                             setTimestampStore(0);
 
-                            if (isStopped) {
+                            if (shouldResumePlayback) {
                                 state.player.status = PlayerStatus.PLAYING;
                             }
 
@@ -1330,7 +1330,7 @@ export const usePlayerStoreBase = createWithEqualityFn<PlayerState>()(
                         state.player.playerNum = 1;
                         setTimestampStore(0);
 
-                        if (isStopped) {
+                        if (shouldResumePlayback) {
                             state.player.status = PlayerStatus.PLAYING;
                         }
 
@@ -1478,15 +1478,15 @@ export const usePlayerStoreBase = createWithEqualityFn<PlayerState>()(
                         previousIndex = Math.max(0, currentIndex - 1);
                     }
 
-                    // Same Chromium Media Session pitfall as mediaNext: a STOPPED→new-src
-                    // transition without PLAYING drops OS media-key routing.
-                    const resumeFromStopped = get().player.status === PlayerStatus.STOPPED;
+                    // A STOPPED/PAUSED-to-new-source transition without PLAYING can drop
+                    // OS media-key routing.
+                    const shouldResumePlayback = get().player.status !== PlayerStatus.PLAYING;
 
                     set((state) => {
                         state.player.index = previousIndex;
                         state.player.playerNum = 1;
                         setTimestampStore(0);
-                        if (resumeFromStopped) {
+                        if (shouldResumePlayback) {
                             state.player.status = PlayerStatus.PLAYING;
                         }
 
