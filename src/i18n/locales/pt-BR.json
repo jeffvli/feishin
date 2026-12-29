@@ -769,6 +769,16 @@
             "playerFilters": "Filtros de reprodução"
         },
         "playlist": {
+            "recommendations": {
+                "add": "Adicionar",
+                "emptyPlaylist": "Esta playlist está vazia. Busque acima para adicionar músicas, ou use \"Adicionar à playlist\" no menu de qualquer música, álbum ou artista.",
+                "noRecommendations": "Nenhuma recomendação encontrada para esta playlist.",
+                "noResults": "Nenhuma música encontrada.",
+                "refresh": "Atualizar",
+                "searchPlaceholder": "Buscar músicas para adicionar",
+                "subtitle": "Com base no que está nesta playlist",
+                "title": "Recomendações"
+            },
             "reorder": "Reordenar apenas disponível quando ordenado pelo ID"
         },
         "folderList": {
