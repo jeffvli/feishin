@@ -85,6 +85,7 @@ export const applyFavoriteOptimisticUpdates = (
     queryClient: QueryClient,
     variables: FavoriteArgs,
     isFavorite: boolean,
+    starredAt?: string,
 ): PreviousQueryData[] => {
     const pendingUpdates: PendingUpdate[] = [];
     const itemIdSet = new Set<string>();
@@ -99,6 +100,7 @@ export const applyFavoriteOptimisticUpdates = (
 
     const createFavoriteUpdater = <T extends { userFavorite?: boolean }>(item: T): T => ({
         ...item,
+        ...(starredAt && { starredAt }),
         userFavorite: isFavorite,
     });
 
@@ -503,7 +505,7 @@ export const applyFavoriteOptimisticUpdates = (
                         queryKey,
                         updater: (prev: SongDetailResponse | undefined) => {
                             if (prev && itemIdSet.has(prev.id)) {
-                                return { ...prev, userFavorite: isFavorite };
+                                return createFavoriteUpdater(prev);
                             }
                             return prev;
                         },

@@ -438,7 +438,10 @@ export const useItemListInfiniteLoader = ({
                 return;
             }
 
-            return updateItems(dataIndexes, { userFavorite: payload.favorite });
+            return updateItems(dataIndexes, {
+                ...(payload.starredAt && { starredAt: payload.starredAt }),
+                userFavorite: payload.favorite,
+            });
         };
 
         const handleRating = (payload: UserRatingEventPayload) => {

@@ -231,6 +231,7 @@ const normalizeSong = (
         sampleRate,
         size,
         sortName: item.SortName || item.Name,
+        starredAt: null,
         tags: getTags(item),
         thumbHash: null,
         trackNumber: item.IndexNumber,

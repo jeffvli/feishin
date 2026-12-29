@@ -12,8 +12,10 @@ import {
     restoreFavoriteQueryData,
 } from '/@/renderer/features/shared/mutations/favorite-optimistic-updates';
 import { MutationHookArgs } from '/@/renderer/lib/react-query';
+import { getServerById } from '/@/renderer/store';
 import { toast } from '/@/shared/components/toast/toast';
 import { FavoriteArgs, FavoriteResponse, LibraryItem } from '/@/shared/types/domain-types';
+import { ServerType } from '/@/shared/types/types';
 
 const remote = isElectron() ? window.api.remote : null;
 
@@ -51,14 +53,21 @@ export const useCreateFavorite = (args: MutationHookArgs) => {
             });
         },
         onMutate: (variables) => {
+            const server = getServerById(variables.apiClientProps.serverId);
+            const starredAt =
+                variables.query.type === LibraryItem.SONG &&
+                (server?.type === ServerType.NAVIDROME || server?.type === ServerType.SUBSONIC)
+                    ? new Date().toISOString()
+                    : undefined;
             eventEmitter.emit('USER_FAVORITE', {
                 favorite: true,
                 id: variables.query.id,
                 itemType: variables.query.type,
                 serverId: variables.apiClientProps.serverId,
+                starredAt,
             });
 
-            return applyFavoriteOptimisticUpdates(queryClient, variables, true);
+            return applyFavoriteOptimisticUpdates(queryClient, variables, true, starredAt);
         },
         onSuccess: (_data, variables) => {
             if (variables.query.type === LibraryItem.SONG) {

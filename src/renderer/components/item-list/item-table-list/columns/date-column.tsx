@@ -9,6 +9,7 @@ import {
 import {
     formatDateAbsolute,
     formatDateRelative,
+    formatHrDateTime,
     formatPartialIsoDateUTC,
 } from '/@/renderer/utils/format';
 import { SEPARATOR_STRING } from '/@/shared/api/utils';
@@ -16,7 +17,9 @@ import { TableColumn } from '/@/shared/types/types';
 
 const DateColumnBase = (props: ItemTableListInnerColumn) => {
     const rowItem = props.getRowItem?.(props.rowIndex) ?? (props.data as any[])[props.rowIndex];
-    const row: string | undefined = (rowItem as any)?.[props.columns[props.columnIndex].id];
+    const isFavoriteDate = props.type === TableColumn.DATE_FAVORITED;
+    const row: null | string | undefined =
+        isFavoriteDate && rowItem && !rowItem.userFavorite ? null : rowItem?.[props.type];
 
     const formattedAbsolute = useMemo(
         () => (typeof row === 'string' && row ? formatDateAbsolute(row) : null),
@@ -26,12 +29,14 @@ const DateColumnBase = (props: ItemTableListInnerColumn) => {
     if (formattedAbsolute) {
         return (
             <TableColumnTextContainer {...props}>
-                <span>{formattedAbsolute}</span>
+                <span title={isFavoriteDate && row ? formatHrDateTime(row) : undefined}>
+                    {formattedAbsolute}
+                </span>
             </TableColumnTextContainer>
         );
     }
 
-    if (row === null) {
+    if (row === null || (isFavoriteDate && rowItem)) {
         return <ColumnNullFallback {...props} />;
     }
 

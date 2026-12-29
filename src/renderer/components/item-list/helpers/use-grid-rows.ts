@@ -61,6 +61,7 @@ const getRowIdFromTableColumn = (tableColumn: TableColumn): null | string => {
         [TableColumn.COMPOSER]: null,
         [TableColumn.DATE]: 'date',
         [TableColumn.DATE_ADDED]: 'createdAt',
+        [TableColumn.DATE_FAVORITED]: null,
         [TableColumn.DISC_NUMBER]: null,
         [TableColumn.DURATION]: 'duration',
         [TableColumn.GENRE]: 'genres',

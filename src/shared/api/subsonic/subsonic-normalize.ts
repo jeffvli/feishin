@@ -257,6 +257,10 @@ const normalizeSong = (
         sampleRate: item.samplingRate || null,
         size: item.size,
         sortName: item.title,
+        starredAt:
+            typeof item.starred === 'string' && Number.isFinite(Date.parse(item.starred))
+                ? item.starred
+                : null,
         tags: null,
         thumbHash: null,
         trackNumber: item.track || 1,

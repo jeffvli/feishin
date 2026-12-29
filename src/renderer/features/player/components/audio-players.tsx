@@ -352,7 +352,7 @@ const AudioPlayersContent = ({
                 return;
             }
 
-            updateQueueFavorites(payload.id, payload.favorite);
+            updateQueueFavorites(payload.id, payload.favorite, payload.starredAt);
         };
 
         const handleRating = (payload: UserRatingEventPayload) => {

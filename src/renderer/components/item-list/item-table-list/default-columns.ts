@@ -266,6 +266,15 @@ export const SONG_TABLE_COLUMNS: DefaultTableColumn[] = [
         width: 120,
     },
     {
+        align: 'center',
+        autoSize: false,
+        isEnabled: false,
+        label: i18n.t('table.config.label.dateFavorited'),
+        pinned: null,
+        value: TableColumn.DATE_FAVORITED,
+        width: 150,
+    },
+    {
         align: 'start',
         autoSize: false,
         isEnabled: false,

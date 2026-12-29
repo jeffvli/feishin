@@ -116,6 +116,7 @@ export const useMPRIS = () => {
             sampleRate: null,
             size: 0,
             sortName: title,
+            starredAt: null,
             tags: null,
             thumbHash: null,
             trackNumber: 0,

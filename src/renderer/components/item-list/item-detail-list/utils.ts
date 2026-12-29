@@ -9,6 +9,7 @@ const FIXED_TRACK_COLUMN_WIDTHS: Partial<Record<TableColumn, number>> = {
     [TableColumn.CODEC]: 80,
     [TableColumn.DATE]: 128,
     [TableColumn.DATE_ADDED]: 128,
+    [TableColumn.DATE_FAVORITED]: 128,
     [TableColumn.DISC_NUMBER]: 36,
     [TableColumn.DURATION]: 72,
     [TableColumn.RELEASE_DATE]: 128,
