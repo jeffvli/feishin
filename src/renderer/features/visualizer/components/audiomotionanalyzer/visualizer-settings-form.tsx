@@ -2108,18 +2108,70 @@ const ButterchurnGeneralSettings = () => {
     const { updateProperty, visualizer } = useUpdateButterchurn();
 
     const presetOptions = useButterchurnPresetOptions();
+    const favoritePresets = useMemo(
+        () => visualizer.butterchurn.favoritePresets ?? [],
+        [visualizer.butterchurn.favoritePresets],
+    );
+    const currentPreset = visualizer.butterchurn.currentPreset;
+    const isCurrentFavorite = Boolean(currentPreset) && favoritePresets.includes(currentPreset!);
+
+    const groupedPresetOptions = useMemo(() => {
+        if (favoritePresets.length === 0) {
+            return presetOptions;
+        }
+        const favSet = new Set(favoritePresets);
+        const favorites = presetOptions
+            .filter((opt) => favSet.has(opt.value))
+            .map((opt) => ({ ...opt, label: `★ ${opt.label}` }));
+        const others = presetOptions.filter((opt) => !favSet.has(opt.value));
+
+        if (favorites.length === 0) {
+            return presetOptions;
+        }
+
+        return [
+            { group: t('visualizer.favoritesGroup'), items: favorites },
+            { group: t('visualizer.allPresetsGroup'), items: others },
+        ];
+    }, [favoritePresets, presetOptions, t]);
+
+    const handleToggleFavorite = () => {
+        if (!currentPreset) return;
+        const updated = isCurrentFavorite
+            ? favoritePresets.filter((name) => name !== currentPreset)
+            : [...favoritePresets, currentPreset];
+        updateProperty('favoritePresets', updated);
+    };
 
     return (
         <Fieldset legend={t('visualizer.general')}>
             <Stack>
-                <Group grow>
+                <Group align="flex-end">
                     <VisualizerSelect
-                        data={presetOptions}
+                        data={groupedPresetOptions}
+                        flex={1}
                         label={t('visualizer.selectPreset')}
                         onChange={(value) => {
                             updateProperty('currentPreset', value || undefined);
                         }}
-                        value={visualizer.butterchurn.currentPreset}
+                        value={currentPreset}
+                    />
+                    <ActionIcon
+                        disabled={!currentPreset}
+                        icon="star"
+                        iconProps={{
+                            color: isCurrentFavorite ? 'warn' : undefined,
+                            fill: isCurrentFavorite ? 'warn' : undefined,
+                            size: 'lg',
+                        }}
+                        onClick={handleToggleFavorite}
+                        size="lg"
+                        tooltip={{
+                            label: isCurrentFavorite
+                                ? t('visualizer.unfavoritePreset')
+                                : t('visualizer.favoritePreset'),
+                        }}
+                        variant="default"
                     />
                 </Group>
                 <Group grow>
@@ -2158,6 +2210,11 @@ const ButterChurnCycleSettings = () => {
     const { updateProperty, visualizer } = useUpdateButterchurn();
 
     const presetOptions = useButterchurnPresetOptions();
+    const favoritePresets = useMemo(
+        () => visualizer.butterchurn.favoritePresets ?? [],
+        [visualizer.butterchurn.favoritePresets],
+    );
+    const cycleFavoritesOnly = visualizer.butterchurn.cycleFavoritesOnly ?? false;
 
     return (
         <Fieldset legend={t('visualizer.cyclePresets')}>
@@ -2169,7 +2226,7 @@ const ButterChurnCycleSettings = () => {
                         value={visualizer.butterchurn.cyclePresets}
                     />
                     <VisualizerToggle
-                        disabled={!visualizer.butterchurn.cyclePresets}
+                        disabled={!visualizer.butterchurn.cyclePresets || cycleFavoritesOnly}
                         label={t('visualizer.includeAllPresets')}
                         onChange={(checked) => updateProperty('includeAllPresets', checked)}
                         value={visualizer.butterchurn.includeAllPresets}
@@ -2180,12 +2237,27 @@ const ButterChurnCycleSettings = () => {
                         onChange={(checked) => updateProperty('randomizeNextPreset', checked)}
                         value={visualizer.butterchurn.randomizeNextPreset}
                     />
+                    <VisualizerToggle
+                        disabled={!visualizer.butterchurn.cyclePresets}
+                        label={t('visualizer.cycleFavoritesOnly')}
+                        onChange={(checked) => updateProperty('cycleFavoritesOnly', checked)}
+                        value={cycleFavoritesOnly}
+                    />
                 </Group>
+                <MultiSelect
+                    data={presetOptions}
+                    disabled={!visualizer.butterchurn.cyclePresets}
+                    label={t('visualizer.favoritePresets')}
+                    onChange={(values) => updateProperty('favoritePresets', values)}
+                    searchable
+                    value={favoritePresets}
+                />
                 <MultiSelect
                     data={presetOptions}
                     disabled={
                         !visualizer.butterchurn.cyclePresets ||
-                        visualizer.butterchurn.includeAllPresets
+                        visualizer.butterchurn.includeAllPresets ||
+                        cycleFavoritesOnly
                     }
                     label={t('visualizer.selectedPresets')}
                     onChange={(values) => updateProperty('selectedPresets', values)}
