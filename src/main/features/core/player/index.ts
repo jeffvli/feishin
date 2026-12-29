@@ -484,58 +484,87 @@ ipcMain.on('player-seek-to', async (_event, time: number) => {
 });
 
 // Sets the queue in position 0 and 1 to the given data. Used when manually starting a song or using the next/prev buttons
-ipcMain.on('player-set-queue', async (_event, current?: string, next?: string, pause?: boolean) => {
-    const generation = ++setQueueGeneration;
-    loadFailed = false;
+ipcMain.on(
+    'player-set-queue',
+    async (_event, current?: string, next?: string, pause?: boolean, startTime?: number) => {
+        const generation = ++setQueueGeneration;
+        loadFailed = false;
+        const shouldSeek =
+            typeof startTime === 'number' && Number.isFinite(startTime) && startTime > 0;
 
-    if (!current && !next) {
-        try {
-            await getMpvInstance()?.clearPlaylist();
-            await getMpvInstance()?.pause();
-            return;
-        } catch (err: any | NodeMpvError) {
-            mpvLog({ action: `Failed to clear play queue` }, err);
-        }
-    }
-
-    // Loading emits transient pause/resume and playlist-pos changes (a failed load looks like a
-    // track end). The renderer already knows the intended state, so suppress them while loading.
-    suppressRendererPlaybackEvents = true;
-
-    try {
-        if (current) {
+        if (!current && !next) {
             try {
-                await getMpvInstance()?.load(current, 'replace');
-            } catch (error: any | NodeMpvError) {
-                if (generation === setQueueGeneration) {
-                    mpvLog({ action: `Failed to load current song` }, error);
-                    loadFailed = true;
+                await getMpvInstance()?.clearPlaylist();
+                await getMpvInstance()?.pause();
+                return;
+            } catch (err: any | NodeMpvError) {
+                mpvLog({ action: `Failed to clear play queue` }, err);
+            }
+        }
+
+        // Loading emits transient pause/resume and playlist-pos changes (a failed load looks like a
+        // track end). The renderer already knows the intended state, so suppress them while loading.
+        suppressRendererPlaybackEvents = true;
+
+        try {
+            if (current) {
+                if (pause === true || (pause === false && shouldSeek)) {
+                    await getMpvInstance()?.pause();
                 }
+
+                try {
+                    await getMpvInstance()?.load(current, 'replace');
+                } catch (error: any | NodeMpvError) {
+                    if (generation === setQueueGeneration) {
+                        mpvLog({ action: `Failed to load current song` }, error);
+                        loadFailed = true;
+                    }
+                    return;
+                }
+
+                if (generation !== setQueueGeneration) {
+                    return;
+                }
+
+                if (shouldSeek) {
+                    try {
+                        await getMpvInstance()?.command('seek', [String(startTime), 'absolute']);
+                    } catch (seekErr) {
+                        log.warn(`Failed to seek to ${startTime} seconds on load`, seekErr);
+                    }
+                }
+
+                if (generation !== setQueueGeneration) {
+                    return;
+                }
+
+                if (next) {
+                    await getMpvInstance()?.load(next, 'append');
+                }
+            }
+
+            if (generation !== setQueueGeneration) {
                 return;
             }
 
-            if (next) {
-                await getMpvInstance()?.load(next, 'append');
+            if (pause) {
+                await getMpvInstance()?.pause();
+            } else if (pause === false) {
+                // Only force play if pause is explicitly false
+                await getMpvInstance()?.play();
+            }
+        } catch (err: any | NodeMpvError) {
+            mpvLog({ action: `Failed to set play queue` }, err);
+        } finally {
+            if (generation === setQueueGeneration) {
+                suppressRendererPlaybackEvents = false;
+                if (loadFailed) {
+                    sendRendererPlaybackEvent('renderer-player-stop');
+                }
             }
         }
-
-        if (pause) {
-            await getMpvInstance()?.pause();
-        } else if (pause === false) {
-            // Only force play if pause is explicitly false
-            await getMpvInstance()?.play();
-        }
-    } catch (err: any | NodeMpvError) {
-        mpvLog({ action: `Failed to set play queue` }, err);
-    } finally {
-        if (generation === setQueueGeneration) {
-            suppressRendererPlaybackEvents = false;
-            if (loadFailed) {
-                sendRendererPlaybackEvent('renderer-player-stop');
-            }
-        }
-    }
-});
+    },
+);
 
 // Replaces the queue in position 1 to the given data
 ipcMain.on('player-set-queue-next', async (_event, url?: string) => {
@@ -599,6 +628,9 @@ ipcMain.on('player-mute', async (_event, mute: boolean) => {
 
 ipcMain.handle('player-get-time', async (): Promise<number | undefined> => {
     try {
+        if (suppressRendererPlaybackEvents) {
+            return undefined;
+        }
         const mpv = getMpvInstance();
         if (!mpv) {
             return undefined;

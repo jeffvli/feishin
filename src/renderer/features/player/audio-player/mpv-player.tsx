@@ -6,6 +6,7 @@ import { MpvPlayerEngine, MpvPlayerEngineHandle } from './engine/mpv-player-engi
 import { usePlayerEvents } from '/@/renderer/features/player/audio-player/hooks/use-player-events';
 import { usePlayer } from '/@/renderer/features/player/context/player-context';
 import {
+    useMpvInitialized,
     usePlaybackSettings,
     usePlayerActions,
     usePlayerData,
@@ -27,6 +28,7 @@ export function MpvPlayer() {
     const { mediaAutoNext, setTimestamp } = usePlayerActions();
     const { speed } = usePlayerProperties();
     const isMuted = usePlayerMuted();
+    const isMpvInitialized = useMpvInitialized();
     const volume = usePlayerVolume();
     const { audioFadeOnStatusChange, preservePitch } = usePlaybackSettings();
 
@@ -150,7 +152,7 @@ export function MpvPlayer() {
     const hasCurrentSong = !!currentSong?.id;
 
     useEffect(() => {
-        if (status !== PlayerStatus.PLAYING || !hasCurrentSong) {
+        if (status !== PlayerStatus.PLAYING || !hasCurrentSong || !isMpvInitialized) {
             return;
         }
 
@@ -170,7 +172,7 @@ export function MpvPlayer() {
         }, 500);
 
         return () => clearInterval(interval);
-    }, [hasCurrentSong, status, setTimestamp]);
+    }, [hasCurrentSong, isMpvInitialized, status, setTimestamp]);
 
     useEffect(() => {
         if (status !== PlayerStatus.PLAYING || localPlayerStatus === PlayerStatus.PLAYING) {
