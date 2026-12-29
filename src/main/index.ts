@@ -27,6 +27,7 @@ import path, { join } from 'path';
 import semver from 'semver';
 
 import packageJson from '../../package.json';
+import { clearOnlineImageCache } from './features/core/artist-image/shared';
 import { disableMediaKeys, enableMediaKeys } from './features/core/player/media-keys';
 import { shutdownServer } from './features/core/remote';
 import { store } from './features/core/settings';
@@ -718,6 +719,8 @@ async function createWindow(first = true): Promise<void> {
     });
 
     ipcMain.handle('window-clear-cache', async () => {
+        await clearOnlineImageCache();
+        await mainWindow?.webContents.session.clearStorageData({ storages: ['cachestorage'] });
         return mainWindow?.webContents.session.clearCache();
     });
 

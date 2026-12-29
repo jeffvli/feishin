@@ -32,6 +32,14 @@ const navidromeImageIdWithCacheBust = (
     updatedAt: string | undefined,
 ): string => (!uploadedImage ? id : `${id}&_=${updatedAt ?? ''}`);
 
+const hasPlaceholderNavidromeImageUrl = (urls: Array<string | undefined>): boolean =>
+    urls.some(
+        (url) =>
+            Boolean(url) &&
+            (url!.includes('2a96cbd8b46e442fc41c2b86b821562f') ||
+                url!.includes('artist-placeholder')),
+    );
+
 interface WithDate {
     playDate?: string;
 }
@@ -302,7 +310,7 @@ const normalizeSong = (
             songCount: null,
         })),
         id,
-        imageId: id,
+        imageId: item.hasCoverArt === false ? null : id,
         imageUrl: null,
         lastPlayedAt: normalizePlayDate(item),
         libraryId: item.libraryId ?? null,
@@ -425,7 +433,15 @@ const normalizeAlbum = (
             songCount: null,
         })),
         id: item.id,
-        imageId: item.coverArtId || item.id,
+        imageId:
+            item.imageAbsent === true ||
+            hasPlaceholderNavidromeImageUrl([
+                item.largeImageUrl,
+                item.mediumImageUrl,
+                item.smallImageUrl,
+            ])
+                ? null
+                : item.coverArtId || item.id,
         imageUrl: null,
         isCompilation: item.compilation,
         lastPlayedAt: normalizePlayDate(item),
@@ -482,11 +498,19 @@ const normalizeAlbumArtist = (
         songCount = item.songCount;
     }
 
-    const imageId = navidromeImageIdWithCacheBust(
-        item.id,
-        item.uploadedImage,
-        item.updatedAt ?? item.externalInfoUpdatedAt,
+    const externalUrls = [item.largeImageUrl, item.mediumImageUrl, item.smallImageUrl].filter(
+        (url): url is string => Boolean(url),
     );
+    const hasPlaceholderExternalUrl = hasPlaceholderNavidromeImageUrl(externalUrls);
+
+    const imageId =
+        !item.uploadedImage && (item.imageAbsent === true || hasPlaceholderExternalUrl)
+            ? null
+            : navidromeImageIdWithCacheBust(
+                  item.id,
+                  item.uploadedImage,
+                  item.updatedAt ?? item.externalInfoUpdatedAt,
+              );
 
     return {
         _itemType: LibraryItem.ALBUM_ARTIST,

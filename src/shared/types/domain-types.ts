@@ -20,6 +20,13 @@ import {
 import { ServerFeatures } from '/@/shared/types/features-types';
 import { PlayerStatus } from '/@/shared/types/types';
 
+export enum ArtistImageSource {
+    ITUNES = 'itunes',
+    JIOSAAVN = 'jiosaavn',
+    LAST_FM = 'lastfm',
+    WIKIPEDIA = 'wikipedia',
+}
+
 export enum LibraryItem {
     ALBUM = 'album',
     ALBUM_ARTIST = 'albumArtist',

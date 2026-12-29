@@ -249,6 +249,7 @@ export const AlbumArtistDetailHeader = forwardRef<HTMLDivElement, AlbumArtistDet
         const headerImageUrl = useItemImageUrl({
             id: detailQuery.data?.imageId || undefined,
             imageUrl: detailQuery.data?.imageUrl,
+            itemName: detailQuery.data?.name,
             itemType: LibraryItem.ALBUM_ARTIST,
             type: 'header',
         });
@@ -289,6 +290,7 @@ export const AlbumArtistDetailHeader = forwardRef<HTMLDivElement, AlbumArtistDet
                     blurHash: detailQuery.data?.blurHash,
                     imageId: detailQuery.data?.imageId,
                     imageUrl: detailQuery.data?.imageUrl,
+                    name: detailQuery.data?.name,
                     route: AppRoute.LIBRARY_ALBUM_ARTISTS,
                     thumbHash: detailQuery.data?.thumbHash,
                     type: LibraryItem.ALBUM_ARTIST,

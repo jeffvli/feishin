@@ -4,7 +4,7 @@ import { Link } from 'react-router';
 
 import styles from './title-combined-column.module.css';
 
-import { ItemImage } from '/@/renderer/components/item-image/item-image';
+import { getArtistNamesString, ItemImage } from '/@/renderer/components/item-image/item-image';
 import { getTitlePath } from '/@/renderer/components/item-list/helpers/get-title-path';
 import {
     ColumnNullFallback,
@@ -108,12 +108,15 @@ export const DefaultTitleCombinedColumn = (props: ItemTableListInnerColumn) => {
                         onMouseLeave={() => setIsHovered(false)}
                     >
                         <ItemImage
+                            albumName={item?.album}
+                            artistName={getArtistNamesString(item)}
                             blurHash={item?.blurHash}
                             dominantColor={item?.dominantColor}
                             enableDebounce={true}
                             enableViewport={false}
                             explicitStatus={item?.explicitStatus}
                             id={item?.imageId}
+                            itemName={item?.name}
                             itemType={item?._itemType}
                             src={item?.imageUrl}
                             thumbHash={item?.thumbHash}
@@ -278,10 +281,13 @@ export const QueueSongTitleCombinedColumn = (props: ItemTableListInnerColumn) =>
                         onMouseLeave={() => setIsHovered(false)}
                     >
                         <ItemImage
+                            albumName={item?.album}
+                            artistName={getArtistNamesString(item)}
                             blurHash={item?.blurHash}
                             dominantColor={item?.dominantColor}
                             explicitStatus={item?.explicitStatus}
                             id={item?.imageId}
+                            itemName={item?.name}
                             itemType={item?._itemType}
                             serverId={item?._serverId}
                             src={item?.imageUrl}

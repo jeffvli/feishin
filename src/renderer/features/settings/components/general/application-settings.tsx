@@ -28,12 +28,14 @@ import {
 } from '/@/renderer/store/settings.store';
 import { type Font, FONT_OPTIONS } from '/@/renderer/types/fonts';
 import { FileInput } from '/@/shared/components/file-input/file-input';
+import { MultiSelect } from '/@/shared/components/multi-select/multi-select';
 import { NumberInput } from '/@/shared/components/number-input/number-input';
 import { SegmentedControl } from '/@/shared/components/segmented-control/segmented-control';
 import { Select } from '/@/shared/components/select/select';
 import { Slider } from '/@/shared/components/slider/slider';
 import { Switch } from '/@/shared/components/switch/switch';
 import { toast } from '/@/shared/components/toast/toast';
+import { ArtistImageSource } from '/@/shared/types/domain-types';
 import { FontType } from '/@/shared/types/types';
 
 const localSettings = isElectron() ? window.api.localSettings : null;
@@ -544,6 +546,78 @@ export const ApplicationSettings = memo(() => {
             }),
             isHidden: !settings.artistBackground,
             title: t('setting.artistBackgroundBlur'),
+        },
+        {
+            control: (
+                <Switch
+                    aria-label={t('setting.onlineArtistImages')}
+                    checked={settings.onlineArtistImages}
+                    onChange={(e) =>
+                        setSettings({
+                            general: {
+                                ...settings,
+                                onlineArtistImages: e.currentTarget.checked,
+                            },
+                        })
+                    }
+                />
+            ),
+            description: t('setting.onlineArtistImages', {
+                context: 'description',
+            }),
+            isHidden: !isElectron(),
+            title: t('setting.onlineArtistImages'),
+        },
+        {
+            control: (
+                <Switch
+                    aria-label={t('setting.onlineAlbumImages')}
+                    checked={settings.onlineAlbumImages}
+                    onChange={(e) =>
+                        setSettings({
+                            general: {
+                                ...settings,
+                                onlineAlbumImages: e.currentTarget.checked,
+                            },
+                        })
+                    }
+                />
+            ),
+            description: t('setting.onlineAlbumImages', {
+                context: 'description',
+            }),
+            isHidden: !isElectron(),
+            title: t('setting.onlineAlbumImages'),
+        },
+        {
+            control: (
+                <MultiSelect
+                    aria-label={t('setting.artistImageSources')}
+                    clearable
+                    data={[
+                        { label: 'Wikipedia', value: ArtistImageSource.WIKIPEDIA },
+                        { label: 'JioSaavn', value: ArtistImageSource.JIOSAAVN },
+                        { label: 'iTunes', value: ArtistImageSource.ITUNES },
+                        { label: 'Last.fm', value: ArtistImageSource.LAST_FM },
+                    ]}
+                    onChange={(values: string[]) => {
+                        setSettings({
+                            general: {
+                                ...settings,
+                                artistImageSources: values as ArtistImageSource[],
+                            },
+                        });
+                    }}
+                    value={settings.artistImageSources}
+                    width={300}
+                />
+            ),
+            description: t('setting.artistImageSources', {
+                context: 'description',
+            }),
+            isHidden:
+                !isElectron() || (!settings.onlineArtistImages && !settings.onlineAlbumImages),
+            title: t('setting.artistImageSources'),
         },
         {
             control: (

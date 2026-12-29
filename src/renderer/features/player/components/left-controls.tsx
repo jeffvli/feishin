@@ -7,7 +7,7 @@ import { shallow } from 'zustand/shallow';
 
 import styles from './left-controls.module.css';
 
-import { ItemImage } from '/@/renderer/components/item-image/item-image';
+import { getArtistNamesString, ItemImage } from '/@/renderer/components/item-image/item-image';
 import {
     JOINED_ARTISTS_MUTED_PROPS,
     JoinedArtists,
@@ -165,6 +165,8 @@ export const LeftControls = () => {
                                         </Center>
                                     ) : (
                                         <ItemImage
+                                            albumName={currentSong?.album}
+                                            artistName={getArtistNamesString(currentSong)}
                                             blurHash={currentSong?.blurHash}
                                             className={clsx(
                                                 styles.playerbarImage,
@@ -175,6 +177,7 @@ export const LeftControls = () => {
                                             explicitStatus={currentSong?.explicitStatus}
                                             fetchPriority="high"
                                             id={currentSong?.imageId}
+                                            itemName={currentSong?.name}
                                             itemType={LibraryItem.SONG}
                                             serverId={currentSong?._serverId}
                                             thumbHash={currentSong?.thumbHash}

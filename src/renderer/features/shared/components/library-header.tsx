@@ -42,12 +42,15 @@ interface LibraryHeaderProps {
     imagePlaceholderUrl?: null | string;
     imageUrl?: null | string;
     item: {
+        albumName?: null | string;
+        artistName?: null | string;
         blurHash?: null | string;
         children?: ReactNode;
         dominantColor?: null | string;
         explicitStatus?: ExplicitStatus | null;
         imageId?: null | string;
         imageUrl?: null | string;
+        name?: null | string;
         route: string;
         thumbHash?: null | string;
         type?: LibraryItem;
@@ -97,17 +100,21 @@ export const LibraryHeader = forwardRef(
             const imageId = item.imageId;
             const itemType = item.type as LibraryItem;
 
-            if (!imageId || !itemType) {
+            if (!itemType) {
                 return;
             }
 
-            const imageUrl = getItemImageUrl({
-                id: imageId,
-                itemType,
-            });
+            const resolvedModalUrl =
+                (imageId
+                    ? getItemImageUrl({
+                          id: imageId,
+                          itemType,
+                      })
+                    : undefined) ||
+                item.imageUrl ||
+                imageUrl;
 
-            if (!imageUrl) {
-                console.error('No image URL found');
+            if (!resolvedModalUrl) {
                 return;
             }
 
@@ -130,7 +137,7 @@ export const LibraryHeader = forwardRef(
                                 blurExplicitImages &&
                                 item.explicitStatus === ExplicitStatus.EXPLICIT
                             }
-                            src={imageUrl}
+                            src={resolvedModalUrl}
                             style={{
                                 maxHeight: '100%',
                                 maxWidth: '100%',
@@ -142,7 +149,14 @@ export const LibraryHeader = forwardRef(
                 ),
                 fullScreen: true,
             });
-        }, [blurExplicitImages, item.explicitStatus, item.imageId, item.type]);
+        }, [
+            blurExplicitImages,
+            imageUrl,
+            item.explicitStatus,
+            item.imageId,
+            item.imageUrl,
+            item.type,
+        ]);
 
         const imageSectionSharedProps = {
             onClick: () => {
@@ -174,6 +188,8 @@ export const LibraryHeader = forwardRef(
                         {...imageSectionSharedProps}
                     >
                         <ItemImage
+                            albumName={item.albumName}
+                            artistName={item.artistName}
                             blurHash={item.blurHash}
                             className={styles.image}
                             containerClassName={styles.image}
@@ -183,6 +199,7 @@ export const LibraryHeader = forwardRef(
                             explicitStatus={item.explicitStatus ?? null}
                             fetchPriority="high"
                             id={item.imageId}
+                            itemName={item.name ?? title}
                             itemType={item.type as LibraryItem}
                             src={imageUrl || ''}
                             thumbHash={item.thumbHash}
@@ -202,6 +219,8 @@ export const LibraryHeader = forwardRef(
                 ) : (
                     <div className={styles.imageSection} {...imageSectionSharedProps}>
                         <ItemImage
+                            albumName={item.albumName}
+                            artistName={item.artistName}
                             blurHash={item.blurHash}
                             className={styles.image}
                             containerClassName={styles.image}
@@ -211,6 +230,7 @@ export const LibraryHeader = forwardRef(
                             explicitStatus={item.explicitStatus ?? null}
                             fetchPriority="high"
                             id={item.imageId}
+                            itemName={item.name ?? title}
                             itemType={item.type as LibraryItem}
                             src={imageUrl || ''}
                             thumbHash={item.thumbHash}

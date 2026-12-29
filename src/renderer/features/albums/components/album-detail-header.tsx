@@ -6,6 +6,7 @@ import { Link, useParams } from 'react-router';
 import styles from './album-detail-header.module.css';
 
 import { queryKeys } from '/@/renderer/api/query-keys';
+import { getArtistNamesString } from '/@/renderer/components/item-image/item-image';
 import { albumQueries } from '/@/renderer/features/albums/api/album-api';
 import { JoinedArtists } from '/@/renderer/features/albums/components/joined-artists';
 import { ContextMenuController } from '/@/renderer/features/context-menu/context-menu-controller';
@@ -250,6 +251,8 @@ export const AlbumDetailHeader = forwardRef<HTMLDivElement>((_props, ref) => {
         <Stack ref={ref}>
             <LibraryHeader
                 item={{
+                    albumName: detailQuery?.data?.name,
+                    artistName: getArtistNamesString(detailQuery?.data),
                     children: headerItem,
                     dominantColor: detailQuery?.data?.dominantColor,
                     explicitStatus: detailQuery?.data?.explicitStatus ?? null,

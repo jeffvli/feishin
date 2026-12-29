@@ -175,11 +175,13 @@ export const NavidromeAlbumFilters = ({
             albumCount: artist.albumCount,
             blurHash: artist.blurHash,
             dominantColor: artist.dominantColor,
-            imageUrl: getItemImageUrl({
-                id: artist.id,
-                itemType: LibraryItem.ARTIST,
-                type: 'table',
-            }),
+            imageUrl: artist.imageId
+                ? getItemImageUrl({
+                      id: artist.imageId,
+                      itemType: LibraryItem.ARTIST,
+                      type: 'table',
+                  })
+                : undefined,
             label: artist.name,
             songCount: artist.songCount,
             thumbHash: artist.thumbHash,
