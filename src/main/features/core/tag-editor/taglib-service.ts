@@ -7,8 +7,13 @@ import { getImageMimeTypeFromPath } from '/@/shared/utils/image-mime';
 
 let _taglib: null | TagLib = null;
 
+/** UNC Support */
 const getTagLib = async (): Promise<TagLib> => {
-    if (!_taglib) _taglib = await TagLib.initialize();
+    if (!_taglib) {
+        _taglib = await TagLib.initialize(
+            process.platform === 'win32' ? { forceWasmType: 'emscripten' } : undefined,
+        );
+    }
     return _taglib;
 };
 
