@@ -9,7 +9,7 @@ import { TableColumn } from '/@/shared/types/types';
 
 const formatTrackNumber = (song: ItemDetailListCellProps['song']) => {
     const disc = song.discNumber ?? 1;
-    const track = song.trackNumber.toString().padStart(2, '0');
+    const track = song.trackNumber?.toString().padStart(2, '0') ?? '00';
     return `${disc}-${track}`;
 };
 
