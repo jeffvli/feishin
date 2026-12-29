@@ -322,6 +322,7 @@ const CssSettingsSchema = z.object({
 
 const DiscordSettingsSchema = z.object({
     clientId: z.string(),
+    coverArtProvider: z.enum(['cover_art_archive', 'last_fm', 'none']).default('last_fm'),
     displayType: DiscordDisplayTypeSchema,
     enabled: z.boolean(),
     linkType: DiscordLinkTypeSchema,
@@ -330,6 +331,8 @@ const DiscordSettingsSchema = z.object({
     showServerImage: z.boolean(),
     showStateIcon: z.boolean(),
 });
+
+export type DiscordCoverArtProvider = z.infer<typeof DiscordSettingsSchema>['coverArtProvider'];
 
 const FontSettingsSchema = z.object({
     builtIn: FontValueSchema,
@@ -1317,6 +1320,7 @@ const initialState: SettingsState = {
     },
     discord: {
         clientId: '1165957668758900787',
+        coverArtProvider: 'last_fm',
         displayType: DiscordDisplayType.FEISHIN,
         enabled: false,
         linkType: DiscordLinkType.NONE,
