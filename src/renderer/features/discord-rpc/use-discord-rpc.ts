@@ -4,7 +4,7 @@ import isElectron from 'is-electron';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 
 import { api } from '/@/renderer/api';
-import { useItemImageUrl } from '/@/renderer/components/item-image/item-image';
+import { getItemImageRequest, useItemImageUrl } from '/@/renderer/components/item-image/item-image';
 import { usePlayerEvents } from '/@/renderer/features/player/audio-player/hooks/use-player-events';
 import {
     useIsRadioActive,
@@ -40,9 +40,110 @@ type ActivityTrigger = 'initial' | 'interval' | 'seek' | 'status_change' | 'trac
 
 const MAX_FIELD_LENGTH = 127;
 const MAX_URL_LENGTH = 256;
+const LOCAL_COVER_SIZE = 512;
+const LOCAL_COVER_FETCH_TIMEOUT_MS = 8000;
+const MAX_COVER_UPLOAD_BYTES = 10 * 1024 * 1024;
+const LASTFM_PLACEHOLDER_ID = '2a96cbd8b46e442fc41c2b86b821562f';
+
+const isPublicHttpUrl = (rawUrl: string): boolean => {
+    try {
+        const parsed = new URL(rawUrl);
+        if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+            return false;
+        }
+        const host = parsed.hostname.toLowerCase();
+        if (
+            host === 'localhost' ||
+            host === '127.0.0.1' ||
+            host === '::1' ||
+            host.endsWith('.local') ||
+            host.endsWith('.lan') ||
+            host.endsWith('.home') ||
+            host.endsWith('.internal') ||
+            /^10\./.test(host) ||
+            /^192\.168\./.test(host) ||
+            /^172\.(1[6-9]|2\d|3[01])\./.test(host)
+        ) {
+            return false;
+        }
+        return true;
+    } catch {
+        return false;
+    }
+};
 
 const truncate = (field: string) =>
     field.length <= MAX_FIELD_LENGTH ? field : field.substring(0, MAX_FIELD_LENGTH - 1) + '…';
+
+const resolveUploadedServerCover = async (song: QueueSong): Promise<string | undefined> => {
+    if (!discordRpc) {
+        return undefined;
+    }
+
+    const imageRequest =
+        getItemImageRequest({
+            id: song.imageId || undefined,
+            imageUrl: song.imageUrl,
+            itemType: LibraryItem.SONG,
+            serverId: song._serverId,
+            size: LOCAL_COVER_SIZE,
+        }) ||
+        (song.albumId
+            ? getItemImageRequest({
+                  id: song.albumId,
+                  itemType: LibraryItem.ALBUM,
+                  serverId: song._serverId,
+                  size: LOCAL_COVER_SIZE,
+              })
+            : undefined);
+
+    if (!imageRequest) {
+        return undefined;
+    }
+
+    try {
+        const cachedUrl = await discordRpc.getCachedImage(imageRequest.cacheKey);
+        if (cachedUrl) {
+            return cachedUrl;
+        }
+
+        const response = await fetch(imageRequest.url, {
+            credentials: imageRequest.credentials,
+            headers: imageRequest.headers,
+            signal: AbortSignal.timeout(LOCAL_COVER_FETCH_TIMEOUT_MS),
+        });
+
+        if (!response.ok) {
+            logger.warn('Failed to fetch server cover art for Discord RPC', {
+                status: response.status,
+            });
+            return undefined;
+        }
+
+        const contentType = response.headers.get('content-type') || undefined;
+        if (contentType && !contentType.toLowerCase().startsWith('image/')) {
+            return undefined;
+        }
+
+        const buffer = await response.arrayBuffer();
+        if (buffer.byteLength === 0 || buffer.byteLength > MAX_COVER_UPLOAD_BYTES) {
+            return undefined;
+        }
+
+        const uploadedUrl = await discordRpc.uploadImage({
+            bytes: new Uint8Array(buffer),
+            cacheKey: imageRequest.cacheKey,
+            mimeType: contentType,
+        });
+
+        return uploadedUrl || undefined;
+    } catch (error) {
+        logger.warn('Failed to upload local album art for Discord RPC', {
+            error: error instanceof Error ? error.message : String(error),
+        });
+        return undefined;
+    }
+};
 
 export const useDiscordRpc = () => {
     const discordSettings = useDiscordSettings();
@@ -67,6 +168,8 @@ export const useDiscordRpc = () => {
     const intervalRef = useRef<NodeJS.Timeout | null>(null);
     const discordEnabledRef = useRef<boolean>(discordSettings.enabled);
     const privateModeRef = useRef<boolean>(privateMode);
+    const activityRequestIdRef = useRef<number>(0);
+    const lastLoggedCoverRef = useRef<string>('');
 
     useEffect(() => {
         imageUrlRef.current = imageUrl;
@@ -91,6 +194,7 @@ export const useDiscordRpc = () => {
 
     const setActivity = useCallback(
         async (current: ActivityState, trigger: ActivityTrigger) => {
+            const requestId = ++activityRequestIdRef.current;
             const song = current[0];
             const trackChanged = song ? lastUniqueId !== song._uniqueId : false;
 
@@ -268,10 +372,26 @@ export const useDiscordRpc = () => {
                 activity.smallImageText = sentenceCase(current[2]);
             }
 
-            if (discordSettings.showServerImage && song) {
+            let coverSource = 'none';
+
+            if (discordSettings.uploadLocalImage && song) {
+                activity.largeImageKey = await resolveUploadedServerCover(song);
+                if (requestId !== activityRequestIdRef.current) {
+                    return;
+                }
+                if (activity.largeImageKey) {
+                    coverSource = 'uploaded_server_cover';
+                }
+            }
+
+            if (activity.largeImageKey === undefined && discordSettings.showServerImage && song) {
                 if (song._uniqueId === currentSong?._uniqueId && imageUrlRef.current) {
-                    if (song._serverType === ServerType.JELLYFIN) {
+                    if (
+                        song._serverType === ServerType.JELLYFIN &&
+                        isPublicHttpUrl(imageUrlRef.current)
+                    ) {
                         activity.largeImageKey = imageUrlRef.current;
+                        coverSource = 'server_jellyfin';
                     } else if (
                         song._serverType === ServerType.NAVIDROME ||
                         song._serverType === ServerType.SUBSONIC
@@ -285,8 +405,13 @@ export const useDiscordRpc = () => {
                                 query: { id: song.albumId },
                             });
 
-                            if (info.imageUrl) {
+                            if (
+                                info.imageUrl &&
+                                !info.imageUrl.includes(LASTFM_PLACEHOLDER_ID) &&
+                                isPublicHttpUrl(info.imageUrl)
+                            ) {
                                 activity.largeImageKey = info.imageUrl;
+                                coverSource = 'server_album_info';
                             }
                         } catch {
                             /* empty */
@@ -295,26 +420,45 @@ export const useDiscordRpc = () => {
                 }
             }
 
-            if (
-                activity.largeImageKey === undefined &&
-                lastfmApiKey &&
-                song?.album &&
-                song?.albumArtists.length
-            ) {
-                const albumInfo = await fetch(
-                    `https://ws.audioscrobbler.com/2.0/?method=album.getinfo&api_key=${lastfmApiKey}&artist=${encodeURIComponent(song.albumArtists[0].name)}&album=${encodeURIComponent(song.album)}&format=json`,
-                );
+            if (requestId !== activityRequestIdRef.current) {
+                return;
+            }
 
-                const albumInfoJson = await albumInfo.json();
+            if (activity.largeImageKey === undefined && discordSettings.artSources?.length > 0) {
+                const albumArtists = song.albumArtists?.map((artist) => artist.name).join(', ');
+                const onlineCover = await discordRpc?.resolveOnlineCover({
+                    album: song.album || undefined,
+                    artist: artists || albumArtists || undefined,
+                    lastfmApiKey,
+                    sources: discordSettings.artSources,
+                    title: song.name || undefined,
+                });
 
-                if (albumInfoJson.album?.image?.[3]['#text']) {
-                    activity.largeImageKey = albumInfoJson.album.image[3]['#text'];
+                if (onlineCover) {
+                    activity.largeImageKey = onlineCover;
+                    coverSource = 'online_fallback';
                 }
+            }
+
+            if (requestId !== activityRequestIdRef.current) {
+                return;
             }
 
             // Fall back to default icon if not set
             if (!activity.largeImageKey) {
                 activity.largeImageKey = 'icon';
+                coverSource = 'default_icon';
+            }
+
+            const coverSignature = `${song._uniqueId}:${coverSource}:${activity.largeImageKey}`;
+            if (lastLoggedCoverRef.current !== coverSignature) {
+                lastLoggedCoverRef.current = coverSignature;
+                logger.info('Discord RPC artwork resolved', {
+                    album: song.album,
+                    artist: artists,
+                    coverSource,
+                    songName: song.name,
+                });
             }
 
             // Initialize if needed
@@ -327,6 +471,10 @@ export const useDiscordRpc = () => {
                 previousEnabledRef.current = true;
 
                 await discordRpc?.initialize(discordSettings.clientId);
+            }
+
+            if (requestId !== activityRequestIdRef.current) {
+                return;
             }
 
             logger.debug('Activity was set for Discord RPC', {
@@ -346,10 +494,12 @@ export const useDiscordRpc = () => {
             discordRpc?.setActivity(activity);
         },
         [
+            discordSettings.artSources,
             discordSettings.showAsListening,
             discordSettings.showServerImage,
             discordSettings.showStateIcon,
             discordSettings.showPaused,
+            discordSettings.uploadLocalImage,
             lastfmApiKey,
             discordSettings.clientId,
             discordSettings.displayType,

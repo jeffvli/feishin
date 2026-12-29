@@ -19,6 +19,7 @@ declare global {
         FS_DISCORD_SHOW_PAUSED?: string;
         FS_DISCORD_SHOW_SERVER_IMAGE?: string;
         FS_DISCORD_SHOW_STATE_ICON?: string;
+        FS_DISCORD_UPLOAD_LOCAL_IMAGE?: string;
         FS_FONT_BUILT_IN?: string;
         FS_FONT_SYSTEM?: string;
         FS_FONT_TYPE?: string;
