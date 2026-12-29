@@ -656,7 +656,7 @@ function getAttr(attrString: string, name: string): string {
 }
 
 function getEventUrl(device: DlnaDevice): string {
-    return device.controlUrl.replace(/\/Control$/, '/Event');
+    return device.eventSubUrl || device.controlUrl.replace(/\/Control$/, '/Event');
 }
 
 function handleEventNotify(body: string): void {
@@ -993,7 +993,8 @@ function sendGroupStateToRenderer(): void {
 }
 
 async function startEventSubscription(device: DlnaDevice): Promise<void> {
-    const lanIp = getLanIp();
+    const deviceIp = new URL(device.controlUrl).hostname;
+    const lanIp = getLanIpForDevice(deviceIp);
     if (!lanIp) {
         dlnaLog('Cannot subscribe to events: no LAN IP found');
         return;
