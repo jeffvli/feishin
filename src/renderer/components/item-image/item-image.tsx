@@ -13,8 +13,8 @@ import {
     useSettingsStore,
 } from '/@/renderer/store';
 import { BaseImage, ImageProps } from '/@/shared/components/image/image';
-import { useImageHashUrl } from '/@/shared/hooks/use-image-hash-url';
 import { ExplicitStatus, ImageRequest, LibraryItem } from '/@/shared/types/domain-types';
+import { decodeImageHash, type ImageHashSource } from '/@/shared/utils/image-hash';
 
 const getUnloaderIcon = (itemType: LibraryItem) => {
     switch (itemType) {
@@ -36,24 +36,25 @@ const getUnloaderIcon = (itemType: LibraryItem) => {
 };
 
 const BaseItemImage = (
-    props: Omit<ImageProps, 'id' | 'src'> & {
-        blurHash?: null | string;
-        dominantColor?: null | string;
-        explicitStatus?: ExplicitStatus | null;
-        id?: null | string;
-        itemType: LibraryItem;
-        serverId?: null | string;
-        size?: number;
-        src?: null | string;
-        thumbHash?: null | string;
-        type?: keyof z.infer<typeof GeneralSettingsSchema>['imageRes'];
-    },
+    props: ImageHashSource &
+        Omit<ImageProps, 'id' | 'imagePlaceholder' | 'src'> & {
+            explicitStatus?: ExplicitStatus | null;
+            id?: null | string;
+            itemType: LibraryItem;
+            serverId?: null | string;
+            size?: number;
+            src?: null | string;
+            type?: keyof z.infer<typeof GeneralSettingsSchema>['imageRes'];
+        },
 ) => {
     const { blurHash, dominantColor, explicitStatus, serverId, size, src, thumbHash, ...rest } =
         props;
     const { blurExplicitImages } = useGeneralSettings();
     const imagePlaceholderPriority = useImagePlaceholderPriority();
-    const hashUrl = useImageHashUrl(thumbHash, blurHash, dominantColor, imagePlaceholderPriority);
+    const placeholder = decodeImageHash(
+        { blurHash, dominantColor, thumbHash },
+        imagePlaceholderPriority,
+    );
 
     const imageUrl = useItemImageUrl({
         id: props.id,
@@ -77,7 +78,7 @@ const BaseItemImage = (
 
     return (
         <BaseImage
-            hashUrl={hashUrl}
+            imagePlaceholder={placeholder}
             imageRequest={imageRequest}
             isExplicit={isExplicit}
             src={imageUrl}

@@ -37,11 +37,21 @@
     overflow: hidden;
 }
 
-.hash {
+.placeholder {
     position: absolute;
     inset: 0;
-    background-position: center;
-    background-size: cover;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    object-fit: cover;
+    border-radius: inherit;
+}
+
+.placeholder + img {
+    position: relative;
+}
+
+.hash {
     border-radius: var(--theme-radius-md);
 }
 

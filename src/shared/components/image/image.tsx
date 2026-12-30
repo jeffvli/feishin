@@ -28,8 +28,8 @@ export interface ImageProps extends Omit<ImgHTMLAttributes<HTMLImageElement>, 's
     enableDebounce?: boolean;
     enableViewport?: boolean;
     fetchPriority?: 'auto' | 'high' | 'low';
-    hashUrl?: null | string;
     imageContainerProps?: Omit<ImageContainerProps, 'children'>;
+    imagePlaceholder?: ImageData | null | string;
     imageRequest?: ImageRequest;
     includeLoader?: boolean;
     includeUnloader?: boolean;
@@ -40,7 +40,7 @@ export interface ImageProps extends Omit<ImgHTMLAttributes<HTMLImageElement>, 's
 
 interface ImageContainerProps extends HTMLAttributes<HTMLDivElement> {
     children: ReactNode;
-    hashUrl?: null | string;
+    imagePlaceholder?: ImageData | null | string;
     isExplicit?: boolean;
 }
 
@@ -63,8 +63,8 @@ export function BaseImage({
     enableDebounce = false,
     enableViewport = true,
     fetchPriority = 'low',
-    hashUrl,
     imageContainerProps,
+    imagePlaceholder,
     imageRequest,
     includeLoader = true,
     includeUnloader = true,
@@ -127,14 +127,14 @@ export function BaseImage({
         <ImageContainer
             className={clsx(containerClassName, containerPropsClassName)}
             {...restContainerProps}
-            hashUrl={hashUrl}
+            imagePlaceholder={imagePlaceholder}
             isExplicit={isExplicit}
             ref={ref}
         >
             {nativeImage.displaySrc ? (
                 <img
                     className={clsx(styles.image, className, {
-                        [styles.animated]: enableAnimation || Boolean(hashUrl),
+                        [styles.animated]: enableAnimation || Boolean(imagePlaceholder),
                     })}
                     decoding="async"
                     fetchPriority={fetchPriority}
@@ -149,7 +149,7 @@ export function BaseImage({
                 includeUnloader ? (
                     <ImageUnloader className={className} icon={unloaderIcon} />
                 ) : null
-            ) : hashUrl ? null : includeLoader ? (
+            ) : imagePlaceholder ? null : includeLoader ? (
                 <ImageLoader className={className} />
             ) : null}
         </ImageContainer>
@@ -160,7 +160,7 @@ export const Image = memo(BaseImage);
 
 const ImageContainer = forwardRef(
     (
-        { children, className, hashUrl, isExplicit, ...props }: ImageContainerProps,
+        { children, className, imagePlaceholder, isExplicit, ...props }: ImageContainerProps,
         ref: ForwardedRef<HTMLDivElement>,
     ) => {
         return (
@@ -171,18 +171,44 @@ const ImageContainer = forwardRef(
                 ref={ref}
                 {...props}
             >
-                {hashUrl && (
-                    <div
-                        aria-hidden
-                        className={styles.hash}
-                        style={{ backgroundImage: `url(${hashUrl})` }}
-                    />
+                {imagePlaceholder && (
+                    <ImagePlaceholder className={styles.hash} value={imagePlaceholder} />
                 )}
                 {children}
             </div>
         );
     },
 );
+
+interface ImagePlaceholderProps {
+    className?: string;
+    value: ImageData | string;
+}
+
+// Prefer software canvases in Chromium. A GPU surface per tiny preview slows down grid remounts.
+const PREVIEW_CONTEXT: CanvasRenderingContext2DSettings = { willReadFrequently: true };
+
+/** Paint at the decoded resolution and let CSS cover the target area. */
+export const ImagePlaceholder = memo(({ className, value }: ImagePlaceholderProps) => {
+    const classes = clsx(styles.placeholder, className);
+    if (typeof value === 'string') {
+        return <div aria-hidden className={classes} style={{ backgroundColor: value }} />;
+    }
+
+    return (
+        <canvas
+            aria-hidden
+            className={classes}
+            height={value.height}
+            ref={(canvas) => {
+                if (!canvas) return;
+                const context = canvas.getContext('2d', PREVIEW_CONTEXT);
+                if (context) context.putImageData(value, 0, 0);
+            }}
+            width={value.width}
+        />
+    );
+});
 
 export function ImageLoader({ className }: ImageLoaderProps) {
     return (

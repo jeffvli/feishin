@@ -11,7 +11,7 @@
 
 export type ThumbHashImage = {
     height: number;
-    rgba: Uint8Array;
+    rgba: Uint8Array<ArrayBuffer>;
     width: number;
 };
 

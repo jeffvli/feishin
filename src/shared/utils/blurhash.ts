@@ -23,7 +23,11 @@ type Color = [number, number, number];
  * @param height Output height in pixels (default 32).
  * @returns The rendered pixels.
  */
-export function blurHashToRgba(blurhash: string, width = 32, height = 32): Uint8ClampedArray {
+export function blurHashToRgba(
+    blurhash: string,
+    width = 32,
+    height = 32,
+): Uint8ClampedArray<ArrayBuffer> {
     const sizeFlag = decode83(blurhash[0]);
     const numY = Math.floor(sizeFlag / 9) + 1;
     const numX = (sizeFlag % 9) + 1;
