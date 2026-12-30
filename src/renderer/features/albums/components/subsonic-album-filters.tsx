@@ -2,7 +2,6 @@ import { useQuery, useSuspenseQuery } from '@tanstack/react-query';
 import { ChangeEvent, useCallback, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { getItemImageUrl } from '/@/renderer/components/item-image/item-image';
 import { useAlbumListFilters } from '/@/renderer/features/albums/hooks/use-album-list-filters';
 import { artistsQueries } from '/@/renderer/features/artists/api/artists-api';
 import { genresQueries } from '/@/renderer/features/genres/api/genres-api';
@@ -21,12 +20,7 @@ import { Stack } from '/@/shared/components/stack/stack';
 import { Switch } from '/@/shared/components/switch/switch';
 import { Text } from '/@/shared/components/text/text';
 import { useDebouncedCallback } from '/@/shared/hooks/use-debounced-callback';
-import {
-    AlbumArtistListSort,
-    GenreListSort,
-    LibraryItem,
-    SortOrder,
-} from '/@/shared/types/domain-types';
+import { AlbumArtistListSort, GenreListSort, SortOrder } from '/@/shared/types/domain-types';
 
 interface SubsonicAlbumFiltersProps {
     disableArtistFilter?: boolean;
@@ -66,16 +60,9 @@ export const SubsonicAlbumFilters = ({
 
         return items.map((artist) => ({
             albumCount: artist.albumCount,
-            blurHash: artist.blurHash,
-            dominantColor: artist.dominantColor,
-            imageUrl: getItemImageUrl({
-                id: artist.id,
-                itemType: LibraryItem.ARTIST,
-                type: 'table',
-            }),
+            artist,
             label: artist.name,
             songCount: artist.songCount,
-            thumbHash: artist.thumbHash,
             value: artist.id,
         }));
     }, [items]);

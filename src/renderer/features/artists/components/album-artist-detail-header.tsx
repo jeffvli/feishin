@@ -1,4 +1,4 @@
-import { useSuspenseQuery, UseSuspenseQueryResult } from '@tanstack/react-query';
+import { UseSuspenseQueryResult } from '@tanstack/react-query';
 import { forwardRef, Fragment, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useParams } from 'react-router';
@@ -6,7 +6,6 @@ import { useParams } from 'react-router';
 import styles from './album-artist-detail-header.module.css';
 
 import { useItemImageUrl } from '/@/renderer/components/item-image/item-image';
-import { artistsQueries } from '/@/renderer/features/artists/api/artists-api';
 import { getArtistAlbumsGrouped } from '/@/renderer/features/artists/hooks/use-artist-albums-grouped';
 import { useDeleteArtistImage } from '/@/renderer/features/artists/mutations/delete-artist-image-mutation';
 import { useUploadArtistImage } from '/@/renderer/features/artists/mutations/upload-artist-image-mutation';
@@ -40,6 +39,7 @@ import { Play } from '/@/shared/types/types';
 
 interface AlbumArtistDetailHeaderProps {
     albumsQuery: UseSuspenseQueryResult<AlbumListResponse, Error>;
+    detailQuery: UseSuspenseQueryResult<AlbumArtistDetailResponse, Error>;
 }
 
 function ArtistImageUploadOverlay({
@@ -98,7 +98,7 @@ function ArtistImageUploadOverlay({
 }
 
 export const AlbumArtistDetailHeader = forwardRef<HTMLDivElement, AlbumArtistDetailHeaderProps>(
-    ({ albumsQuery }, ref) => {
+    ({ albumsQuery, detailQuery }, ref) => {
         const { albumArtistId, artistId } = useParams() as {
             albumArtistId?: string;
             artistId?: string;
@@ -108,12 +108,6 @@ export const AlbumArtistDetailHeader = forwardRef<HTMLDivElement, AlbumArtistDet
         const showRatings = useShowRatings();
         const showFavorites = useShowFavorites();
         const { t } = useTranslation();
-        const detailQuery = useSuspenseQuery(
-            artistsQueries.albumArtistDetail({
-                query: { id: routeId },
-                serverId: server?.id,
-            }),
-        );
 
         const albumCount = detailQuery.data?.albumCount;
         const songCount = detailQuery.data?.songCount;
@@ -153,11 +147,10 @@ export const AlbumArtistDetailHeader = forwardRef<HTMLDivElement, AlbumArtistDet
         const groupingType = albumArtistDetailSort.groupingType;
         const artistReleaseTypeItems = useArtistReleaseTypeItems();
 
+        const albums = albumsQuery.data.items;
         const handlePlay = useCallback(
             (type?: Play) => {
                 if (!server?.id || !routeId) return;
-
-                const albums = albumsQuery.data?.items || [];
                 const sortedAlbums = sortAlbumList(albums, sortBy, sortOrder);
 
                 const { flatSortedAlbums } = getArtistAlbumsGrouped(
@@ -192,7 +185,7 @@ export const AlbumArtistDetailHeader = forwardRef<HTMLDivElement, AlbumArtistDet
                 playButtonBehavior,
                 routeId,
                 server.id,
-                albumsQuery.data?.items,
+                albums,
                 sortBy,
                 sortOrder,
                 groupingType,
@@ -278,6 +271,8 @@ export const AlbumArtistDetailHeader = forwardRef<HTMLDivElement, AlbumArtistDet
 
         return (
             <LibraryHeader
+                albums={albums}
+                artist={detailQuery.data}
                 imageOverlay={
                     <ArtistImageUploadOverlay
                         data={detailQuery.data}
@@ -287,6 +282,8 @@ export const AlbumArtistDetailHeader = forwardRef<HTMLDivElement, AlbumArtistDet
                 imageUrl={headerImageUrl}
                 item={{
                     blurHash: detailQuery.data?.blurHash,
+                    dominantColor: detailQuery.data?.dominantColor,
+                    id: routeId,
                     imageId: detailQuery.data?.imageId,
                     imageUrl: detailQuery.data?.imageUrl,
                     route: AppRoute.LIBRARY_ALBUM_ARTISTS,

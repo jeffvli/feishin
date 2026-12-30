@@ -682,8 +682,11 @@ export const JellyfinController: InternalControllerEndpoint = {
             },
             query: {
                 ...artistQuery,
-                Fields: JF_FIELDS.ALBUM_LIST,
+                Fields: query.hasCoverArt
+                    ? [...JF_FIELDS.ALBUM_LIST, 'DateCreated']
+                    : JF_FIELDS.ALBUM_LIST,
                 GenreIds: query.genreIds ? query.genreIds.join(',') : undefined,
+                ImageTypes: query.hasCoverArt ? 'Primary' : undefined,
                 IncludeItemTypes: 'MusicAlbum',
                 IsFavorite: query.favorite,
                 Limit: query.limit === -1 ? undefined : query.limit,

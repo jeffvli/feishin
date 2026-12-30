@@ -5,7 +5,6 @@ import { useCallback, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useParams } from 'react-router';
 
-import { getItemImageUrl } from '/@/renderer/components/item-image/item-image';
 import { playlistsQueries } from '/@/renderer/features/playlists/api/playlists-api';
 import { usePlaylistSongListFilters } from '/@/renderer/features/playlists/hooks/use-playlist-song-list-filters';
 import { applyClientSideSongFilters } from '/@/renderer/features/playlists/hooks/use-playlist-track-list';
@@ -27,7 +26,7 @@ import { SegmentedControl } from '/@/shared/components/segmented-control/segment
 import { Stack } from '/@/shared/components/stack/stack';
 import { Text } from '/@/shared/components/text/text';
 import { useDebouncedCallback } from '/@/shared/hooks/use-debounced-callback';
-import { LibraryItem, Song } from '/@/shared/types/domain-types';
+import { RelatedArtist, Song } from '/@/shared/types/domain-types';
 
 interface BooleanSegmentFilterProps {
     label: string;
@@ -70,7 +69,7 @@ const BooleanSegmentFilter = ({
 
 interface MultiSelectFilterOption {
     albumCount: null | number;
-    imageUrl: string | undefined;
+    artist?: RelatedArtist & { _serverId: string };
     label: string;
     songCount: number;
     value: string;
@@ -95,6 +94,32 @@ type MultiSelectRowContext = {
     options: VirtualMultiSelectOption<MultiSelectFilterOption>[];
     value: string[];
 };
+
+function getArtistOptions(songs: Song[], field: 'albumArtists' | 'artists') {
+    const byId = new Map<string, MultiSelectFilterOption>();
+    for (const song of songs) {
+        for (const artist of song[field] ?? []) {
+            if (!artist.id) continue;
+            const existing = byId.get(artist.id);
+            if (existing) {
+                existing.songCount += 1;
+            } else {
+                byId.set(artist.id, {
+                    albumCount: null,
+                    artist: {
+                        ...artist,
+                        _serverId: song._serverId,
+                        imageId: artist.imageId ?? artist.id,
+                    },
+                    label: artist.name,
+                    songCount: 1,
+                    value: artist.id,
+                });
+            }
+        }
+    }
+    return Array.from(byId.values()).sort((a, b) => a.label.localeCompare(b.label));
+}
 
 const MultiSelectFilter = ({
     displayCountType = 'song',
@@ -293,81 +318,15 @@ export const ClientSideSongFilters = () => {
         return filteredSongs;
     }, [filteredSongs, genreSelectMode, query, songs]);
 
-    const albumArtistOptions = useMemo(() => {
-        const byId = new Map<
-            string,
-            { id: string; imageUrl: string | undefined; name: string; songCount: number }
-        >();
-        for (const song of songsForAlbumArtistOptions) {
-            for (const artist of song.albumArtists ?? []) {
-                if (!artist.id) continue;
-                const existing = byId.get(artist.id);
-                if (existing) {
-                    existing.songCount += 1;
-                } else {
-                    byId.set(artist.id, {
-                        id: artist.id,
-                        imageUrl:
-                            artist.imageUrl ??
-                            getItemImageUrl({
-                                id: artist.id,
-                                itemType: LibraryItem.ALBUM_ARTIST,
-                                type: 'table',
-                            }),
-                        name: artist.name,
-                        songCount: 1,
-                    });
-                }
-            }
-        }
-        return Array.from(byId.values())
-            .sort((a, b) => a.name.localeCompare(b.name))
-            .map((a) => ({
-                albumCount: null as null | number,
-                imageUrl: a.imageUrl,
-                label: a.name,
-                songCount: a.songCount,
-                value: a.id,
-            }));
-    }, [songsForAlbumArtistOptions]);
+    const albumArtistOptions = useMemo(
+        () => getArtistOptions(songsForAlbumArtistOptions, 'albumArtists'),
+        [songsForAlbumArtistOptions],
+    );
 
-    const artistOptions = useMemo(() => {
-        const byId = new Map<
-            string,
-            { id: string; imageUrl: string | undefined; name: string; songCount: number }
-        >();
-        for (const song of songsForArtistOptions) {
-            for (const artist of song.artists ?? []) {
-                if (!artist.id) continue;
-                const existing = byId.get(artist.id);
-                if (existing) {
-                    existing.songCount += 1;
-                } else {
-                    byId.set(artist.id, {
-                        id: artist.id,
-                        imageUrl:
-                            artist.imageUrl ??
-                            getItemImageUrl({
-                                id: artist.id,
-                                itemType: LibraryItem.ARTIST,
-                                type: 'table',
-                            }),
-                        name: artist.name,
-                        songCount: 1,
-                    });
-                }
-            }
-        }
-        return Array.from(byId.values())
-            .sort((a, b) => a.name.localeCompare(b.name))
-            .map((a) => ({
-                albumCount: null as null | number,
-                imageUrl: a.imageUrl,
-                label: a.name,
-                songCount: a.songCount,
-                value: a.id,
-            }));
-    }, [songsForArtistOptions]);
+    const artistOptions = useMemo(
+        () => getArtistOptions(songsForArtistOptions, 'artists'),
+        [songsForArtistOptions],
+    );
 
     const genreOptions = useMemo(() => {
         const byId = new Map<string, { id: string; name: string; songCount: number }>();
@@ -390,7 +349,6 @@ export const ClientSideSongFilters = () => {
             .sort((a, b) => a.name.localeCompare(b.name))
             .map((g) => ({
                 albumCount: null as null | number,
-                imageUrl: undefined,
                 label: g.name,
                 songCount: g.songCount,
                 value: g.id,

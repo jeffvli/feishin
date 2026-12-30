@@ -3,6 +3,7 @@
 export enum ServerFeature {
     ALBUM_YES_NO_RATING_FILTER = 'albumYesNoRatingFilter',
     ARTIST_IMAGE_UPLOAD = 'artistImageUpload',
+    ARTWORK_METADATA = 'artworkMetadata',
     BFR = 'bfr',
     INTERNET_RADIO_IMAGE_UPLOAD = 'internetRadioImageUpload',
     JUKEBOX = 'jukebox',

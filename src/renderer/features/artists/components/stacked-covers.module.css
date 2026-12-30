@@ -1,0 +1,34 @@
+.image-slot {
+    width: 100%;
+    height: 100%;
+}
+
+.stacked-container {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+    isolation: isolate;
+}
+
+.album-cover {
+    position: absolute;
+    overflow: hidden;
+    background-position: center;
+    background-size: cover;
+    border-radius: 4px;
+    box-shadow: 0 2px 8px rgb(0 0 0 / 15%);
+    transition: transform 0.2s ease;
+
+    img {
+        object-fit: cover;
+        border-radius: 0;
+    }
+}
+
+.round {
+    overflow: hidden;
+    border-radius: 50%;
+}

@@ -5,10 +5,12 @@ import { RowComponentProps } from 'react-window-v2';
 import styles from './multi-select-rows.module.css';
 
 import { ItemImage } from '/@/renderer/components/item-image/item-image';
+import { ArtistImage } from '/@/renderer/features/artists/components/stacked-covers';
+import { useSettingsStore } from '/@/renderer/store';
 import { Group } from '/@/shared/components/group/group';
 import { VirtualMultiSelectOption } from '/@/shared/components/multi-select/virtual-multi-select';
 import { Text } from '/@/shared/components/text/text';
-import { LibraryItem } from '/@/shared/types/domain-types';
+import { AlbumArtist, LibraryItem } from '/@/shared/types/domain-types';
 
 export function ArtistMultiSelectRow({
     disabled = false,
@@ -25,15 +27,13 @@ export function ArtistMultiSelectRow({
     onToggle: (value: string) => void;
     options: VirtualMultiSelectOption<{
         albumCount: null | number;
-        blurHash?: null | string;
-        dominantColor?: null | string;
-        imageUrl: string | undefined;
+        artist?: Partial<AlbumArtist> & { id: string };
         songCount: null | number;
-        thumbHash?: null | string;
     }>[];
     value: string[];
 }>) {
     const { t } = useTranslation();
+    const stackEnabled = useSettingsStore((state) => state.general.artistCoverStackEnabled);
 
     const handleClick = useCallback(() => {
         onToggle(options[index].value);
@@ -44,6 +44,8 @@ export function ArtistMultiSelectRow({
         displayCountType === 'song' ? options[index].songCount : options[index].albumCount;
     const countEntity = displayCountType === 'song' ? 'song' : 'album';
 
+    const artist = options[index].artist;
+
     return (
         <Group
             className={`${styles.row} ${disabled ? styles.disabled : ''}`}
@@ -52,17 +54,23 @@ export function ArtistMultiSelectRow({
             style={{ ...style }}
             {...(isFocused && !disabled && { 'data-focused': true })}
         >
-            <ItemImage
-                blurHash={options[index].blurHash}
-                containerClassName={styles.rowImage}
-                dominantColor={options[index].dominantColor}
-                enableDebounce={true}
-                enableViewport={false}
-                itemType={LibraryItem.ARTIST}
-                src={options[index].imageUrl}
-                thumbHash={options[index].thumbHash}
-                type="table"
-            />
+            {stackEnabled && artist?.id ? (
+                <ArtistImage artist={artist} className={styles.rowImage} type="table" />
+            ) : (
+                <ItemImage
+                    blurHash={artist?.blurHash}
+                    containerClassName={styles.rowImage}
+                    dominantColor={artist?.dominantColor}
+                    enableDebounce={true}
+                    enableViewport={false}
+                    id={artist?.imageId}
+                    itemType={LibraryItem.ARTIST}
+                    serverId={artist?._serverId}
+                    src={artist?.imageUrl}
+                    thumbHash={artist?.thumbHash}
+                    type="table"
+                />
+            )}
             <div className={styles.rowContent}>
                 <Text isNoSelect overflow="hidden" size="sm">
                     {options[index].label}

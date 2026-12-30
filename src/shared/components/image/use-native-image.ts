@@ -2,6 +2,12 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 
 import { ImageRequest } from '/@/shared/types/domain-types';
 
+export type ImageRequestLoader = (
+    key: string,
+    signal: AbortSignal,
+    fetchImage: (signal: AbortSignal) => Promise<Response>,
+) => Promise<Blob>;
+
 type FetchPriority = 'auto' | 'high' | 'low';
 
 interface NativeImageState {
@@ -12,6 +18,7 @@ interface NativeImageState {
 interface UseNativeImageArgs {
     enabled: boolean;
     fetchPriority?: FetchPriority;
+    imageLoader?: ImageRequestLoader;
     onFetchError?: () => void;
     request?: ImageRequest | null;
 }
@@ -19,6 +26,7 @@ interface UseNativeImageArgs {
 export function useNativeImage({
     enabled,
     fetchPriority,
+    imageLoader,
     onFetchError,
     request,
 }: UseNativeImageArgs) {
@@ -90,23 +98,22 @@ export function useNativeImage({
 
         void (async () => {
             try {
-                const init = {
-                    credentials: request.credentials,
-                    headers: request.headers,
-                    signal: abortController.signal,
-                } as RequestInit & { priority?: FetchPriority };
+                const fetchImage = async (signal: AbortSignal) => {
+                    const response = await fetch(request.url, {
+                        credentials: request.credentials,
+                        headers: request.headers,
+                        priority: fetchPriority,
+                        signal,
+                    });
+                    if (!response.ok) {
+                        throw new Error(`Failed to load image: ${response.status}`);
+                    }
+                    return response;
+                };
 
-                if (fetchPriority) {
-                    init.priority = fetchPriority;
-                }
-
-                const response = await fetch(request.url, init);
-
-                if (!response.ok) {
-                    throw new Error(`Failed to load image: ${response.status}`);
-                }
-
-                const blob = await response.blob();
+                const blob = imageLoader
+                    ? await imageLoader(requestSignature, abortController.signal, fetchImage)
+                    : await (await fetchImage(abortController.signal)).blob();
 
                 if (abortController.signal.aborted) {
                     return;
@@ -138,7 +145,7 @@ export function useNativeImage({
                 abortControllerRef.current = null;
             }
         };
-    }, [enabled, fetchPriority, request, requestSignature]);
+    }, [enabled, fetchPriority, imageLoader, request, requestSignature]);
 
     useEffect(() => {
         return () => {

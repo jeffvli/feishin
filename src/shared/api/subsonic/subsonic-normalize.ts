@@ -18,6 +18,13 @@ import {
     Song,
 } from '/@/shared/types/domain-types';
 
+const PLACEHOLDER_COVER_ID = '2a96cbd8b46e442fc41c2b86b821562f';
+
+const normalizeCoverArtId = (coverArt?: string): null | string => {
+    const id = coverArt?.toString();
+    return id && !id.includes(PLACEHOLDER_COVER_ID) ? id : null;
+};
+
 const getArtistList = (
     artists?: typeof ssType._response.song._type.artists,
     artistId?: number | string,
@@ -286,14 +293,15 @@ const normalizeAlbumArtist = (
         _itemType: LibraryItem.ALBUM_ARTIST,
         _serverId: server?.id || 'unknown',
         _serverType: ServerType.SUBSONIC,
-        albumCount: item.albumCount ? Number(item.albumCount) : 0,
+        albumCount:
+            item.albumCount == null || item.albumCount === '' ? null : Number(item.albumCount),
         biography: null,
         blurHash: null,
         dominantColor: null,
         duration: null,
         genres: [],
         id: item.id.toString(),
-        imageId: item.coverArt?.toString() || null,
+        imageId: normalizeCoverArtId(item.coverArt),
         imageUrl: null,
         lastPlayedAt: null,
         mbz: null,
@@ -304,7 +312,7 @@ const normalizeAlbumArtist = (
         similarArtists:
             item.similarArtists?.map((artist) => ({
                 id: String(artist.id),
-                imageId: artist.coverArt ?? String(artist.id),
+                imageId: normalizeCoverArtId(artist.coverArt ?? String(artist.id)),
                 imageUrl: null,
                 name: artist.name,
                 userFavorite: Boolean(artist.starred) || false,
@@ -367,7 +375,7 @@ const normalizeAlbum = (
         gain: null,
         genres: getGenres(item, server),
         id: item.id.toString(),
-        imageId: item.coverArt?.toString() || null,
+        imageId: normalizeCoverArtId(item.coverArt),
         imageUrl: null,
         isCompilation: null,
         lastPlayedAt: null,
@@ -379,7 +387,7 @@ const normalizeAlbum = (
         originalYear: releaseYear,
         participants: getParticipants(item),
         peak: null,
-        playCount: null,
+        playCount: item.playCount ?? 0,
         ratedAt: null,
         recordLabels: item.recordLabels?.map((item) => item.name) || [],
         releaseDate,
@@ -510,6 +518,7 @@ const normalizeInternetRadioStation = (
 export const ssNormalize = {
     album: normalizeAlbum,
     albumArtist: normalizeAlbumArtist,
+    coverArtId: normalizeCoverArtId,
     folder: normalizeFolder,
     genre: normalizeGenre,
     internetRadioStation: normalizeInternetRadioStation,

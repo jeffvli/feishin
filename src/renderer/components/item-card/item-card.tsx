@@ -17,9 +17,10 @@ import {
 } from '/@/renderer/components/item-list/helpers/item-list-state';
 import { ItemControls } from '/@/renderer/components/item-list/types';
 import { JoinedArtists } from '/@/renderer/features/albums/components/joined-artists';
+import { ArtistImage } from '/@/renderer/features/artists/components/stacked-covers';
 import { useDragDrop } from '/@/renderer/hooks/use-drag-drop';
 import { AppRoute } from '/@/renderer/router/routes';
-import { useShowFavorites, useShowRatings } from '/@/renderer/store';
+import { useSettingsStore, useShowFavorites, useShowRatings } from '/@/renderer/store';
 import {
     formatDateAbsolute,
     formatDateRelative,
@@ -216,6 +217,9 @@ const ItemCardStandardImageArea = memo(function ItemCardStandardImageArea({
     withControls?: boolean;
 }) {
     const [showControls, setShowControls] = useState(false);
+    const stackEnabled = useSettingsStore((state) => state.general.artistCoverStackEnabled);
+
+    const isArtist = itemType === LibraryItem.ALBUM_ARTIST || itemType === LibraryItem.ARTIST;
 
     const handleMouseEnter = () => {
         if (withControls) {
@@ -252,6 +256,13 @@ const ItemCardStandardImageArea = memo(function ItemCardStandardImageArea({
                         [styles.isRound]: isRound,
                     })}
                     name={(data as Genre).name}
+                />
+            ) : stackEnabled && isArtist && data.id ? (
+                <ArtistImage
+                    artist={data as AlbumArtist}
+                    className={clsx(styles.image, { [styles.isRound]: isRound })}
+                    isRound={isRound}
+                    type="itemCard"
                 />
             ) : (
                 <ItemImage
@@ -355,6 +366,9 @@ const CompactItemCardImageArea = memo(function CompactItemCardImageArea({
     withControls?: boolean;
 }) {
     const [showControls, setShowControls] = useState(false);
+    const stackEnabled = useSettingsStore((state) => state.general.artistCoverStackEnabled);
+
+    const isArtist = itemType === LibraryItem.ALBUM_ARTIST || itemType === LibraryItem.ARTIST;
 
     const handleMouseEnter = () => {
         if (withControls) {
@@ -391,6 +405,13 @@ const CompactItemCardImageArea = memo(function CompactItemCardImageArea({
                         [styles.isRound]: isRound,
                     })}
                     name={(data as Genre).name}
+                />
+            ) : stackEnabled && isArtist && data.id ? (
+                <ArtistImage
+                    artist={data as AlbumArtist}
+                    className={clsx(styles.image, { [styles.isRound]: isRound })}
+                    isRound={isRound}
+                    type="itemCard"
                 />
             ) : (
                 <ItemImage

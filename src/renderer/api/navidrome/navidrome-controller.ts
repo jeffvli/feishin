@@ -5,6 +5,7 @@ import orderBy from 'lodash/orderBy';
 import { ndApiClient } from '/@/renderer/api/navidrome/navidrome-api';
 import { ssApiClient } from '/@/renderer/api/subsonic/subsonic-api';
 import { SubsonicController } from '/@/renderer/api/subsonic/subsonic-controller';
+import { getServerUrl } from '/@/renderer/utils/normalize-server-url';
 import { ndNormalize } from '/@/shared/api/navidrome/navidrome-normalize';
 import { NDRadioListSort, NDSongListSort } from '/@/shared/api/navidrome/navidrome-types';
 import { ssNormalize } from '/@/shared/api/subsonic/subsonic-normalize';
@@ -41,6 +42,7 @@ import {
 import { ServerFeature } from '/@/shared/types/features-types';
 
 const VERSION_INFO: VersionInfo = [
+    ['0.64.0', { [ServerFeature.ARTWORK_METADATA]: [1] }],
     // Why 2? Subsonic controller will return 1 for its own implementation
     // Use 2 to denote that Navidrome's own API has a different endpoint
     [
@@ -58,6 +60,34 @@ const VERSION_INFO: VersionInfo = [
     ['0.49.3', { [ServerFeature.SHARING_ALBUM_SONG]: [1] }],
     ['0.48.0', { [ServerFeature.PLAYLISTS_SMART]: [1] }],
 ];
+
+export const getNavidromeCoverTimestamp = async (
+    server: ServerListItemWithCredential,
+    imageId: null | string,
+    signal: AbortSignal,
+): Promise<null | string> => {
+    const url = getServerUrl(server);
+    if (!url || !server.credential) {
+        throw new Error('Server and credentials are required');
+    }
+
+    // Legacy uploaded images carry a cache buster separate from the artwork ID.
+    const params = new URLSearchParams(server.credential);
+    params.set('v', '1.13.0');
+    params.set('c', 'Feishin');
+    if (imageId !== null) {
+        const [id, updatedAt] = imageId.split('&_=', 2);
+        params.set('id', id);
+        if (updatedAt !== undefined) params.set('_', updatedAt);
+    }
+
+    const res = await fetch(`${url}/rest/getCoverArt.view?${params}`, { method: 'HEAD', signal });
+    if (!res.ok) {
+        throw new Error(`Failed to get cover art timestamp: ${res.status}`);
+    }
+
+    return res.headers.get('last-modified');
+};
 
 const NAVIDROME_ROLES: Array<string | { label: string; value: string }> = [
     { label: 'all artists', value: '' },
@@ -353,17 +383,8 @@ export const NavidromeController: InternalControllerEndpoint = {
         }
 
         return {
-            items: res.body.data.map((albumArtist) =>
-                // Navidrome native API will return only external URL small/medium/large
-                // image URL. Set large image to undefined to force `albumArtist` to use
-                // /rest/getCoverArt.view?id=ar-...
-                ndNormalize.albumArtist(
-                    {
-                        ...albumArtist,
-                        largeImageUrl: undefined,
-                    },
-                    apiClientProps.server,
-                ),
+            items: res.body.data.map((artist) =>
+                ndNormalize.albumArtist(artist, apiClientProps.server),
             ),
             startIndex: query.startIndex,
             totalRecordCount: Number(res.body.headers.get('x-total-count') || 0),
@@ -518,17 +539,8 @@ export const NavidromeController: InternalControllerEndpoint = {
         }
 
         return {
-            items: res.body.data.map((albumArtist) =>
-                // Navidrome native API will return only external URL small/medium/large
-                // image URL. Set large image to undefined to force `albumArtist` to use
-                // /rest/getCoverArt.view?id=ar-...
-                ndNormalize.albumArtist(
-                    {
-                        ...albumArtist,
-                        largeImageUrl: undefined,
-                    },
-                    apiClientProps.server,
-                ),
+            items: res.body.data.map((artist) =>
+                ndNormalize.albumArtist(artist, apiClientProps.server),
             ),
             startIndex: query.startIndex,
             totalRecordCount: Number(res.body.headers.get('x-total-count') || 0),

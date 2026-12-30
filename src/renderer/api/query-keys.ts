@@ -121,6 +121,8 @@ export const queryKeys: Record<
         },
     },
     albums: {
+        artistStack: (serverId: string, query: AlbumListQuery) =>
+            [serverId, 'albums', 'artistStack', query] as const,
         count: (serverId: string, query?: AlbumListQuery, artistId?: string) => {
             const { filter, pagination } = splitPaginatedQuery(query);
 
@@ -142,6 +144,8 @@ export const queryKeys: Record<
 
             return [serverId, 'albums', 'count'] as const;
         },
+        coverTimestamp: (serverId: string, imageId: null | string) =>
+            [serverId, 'albums', 'coverTimestamp', imageId] as const,
         detail: (serverId: string, query?: AlbumDetailQuery) => {
             if (query) {
                 return [serverId, 'albums', 'detail', query] as const;
