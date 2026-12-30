@@ -62,15 +62,25 @@ export function decodeImageHashDataUrl(
     priority: ImagePlaceholderPriority = 'thumbhash',
 ): null | string {
     const decoders: Record<ImagePlaceholderPriority, () => null | string> = {
-        blurhash: () => (blurHash ? decodeBlurHashDataUrl(blurHash) : null),
+        blurhash: () => (blurHash && blurHash.length >= 6 ? decodeBlurHashDataUrl(blurHash) : null),
         dominantColor: () => (dominantColor ? dominantColorToDataUrl(dominantColor) : null),
         off: () => null,
         thumbhash: () => (thumbHash ? decodeThumbHashDataUrl(thumbHash) : null),
     };
 
     for (const source of PRIORITY_FALLBACK_ORDER[priority]) {
-        const url = decoders[source]();
-        if (url) return url;
+        try {
+            const url = decoders[source]();
+            if (url) return url;
+        } catch (error) {
+            // A malformed ThumbHash can fail base64 decoding or produce a zero-size canvas.
+            if (
+                !(error instanceof DOMException) ||
+                !['IndexSizeError', 'InvalidCharacterError'].includes(error.name)
+            ) {
+                throw error;
+            }
+        }
     }
 
     return null;

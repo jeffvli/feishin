@@ -17,14 +17,21 @@ import {
 } from '/@/shared/types/domain-types';
 import { ServerListItem, ServerType } from '/@/shared/types/types';
 
-// const getImageUrl = (args: { url: null | string }) => {
-//     const { url } = args;
-//     if (url === '/app/artist-placeholder.webp') {
-//         return null;
-//     }
+const getArtwork = (
+    item: { id: string; imageAbsent?: boolean; imageHash?: string; uploadedImage?: string },
+    prefix: 'al' | 'ar',
+    fallbackId: string,
+) => {
+    if (item.imageHash) {
+        return { hasCoverArt: true, imageId: `${prefix}-${item.id}_${item.imageHash}` };
+    }
 
-//     return url;
-// };
+    if (item.imageAbsent) {
+        return { hasCoverArt: false, imageId: null };
+    }
+
+    return { hasCoverArt: item.uploadedImage ? true : undefined, imageId: fallbackId };
+};
 
 const navidromeImageIdWithCacheBust = (
     id: string,
@@ -136,6 +143,8 @@ const getArtists = (
     if (item.participants) {
         participants = {};
         for (const [role, list] of Object.entries(item.participants)) {
+            if (role === 'remixer' && !includeRemixers) continue;
+
             if (role === 'albumartist' || role === 'artist' || role === 'remixer') {
                 const roleList = list.map((item) => ({
                     id: item.id,
@@ -148,7 +157,7 @@ const getArtists = (
 
                 if (role === 'albumartist') {
                     albumArtists = roleList;
-                } else if (role === 'remixer' && includeRemixers) {
+                } else if (role === 'remixer') {
                     remixers = roleList;
                     participants['remixer'] = remixers;
                 } else {
@@ -211,7 +220,7 @@ const getArtists = (
         ];
     }
 
-    if (remixers?.length && includeRemixers) {
+    if (remixers?.length) {
         const existingIds = new Set(artists.map((artist) => artist.id));
         for (const remixer of remixers) {
             if (!existingIds.has(remixer.id)) {
@@ -396,6 +405,7 @@ const normalizeAlbum = (
     return {
         ...parseAlbumTags(item),
         ...getArtists(item, false),
+        ...getArtwork(item, 'al', item.coverArtId || item.id),
         _itemType: LibraryItem.ALBUM,
         _serverId: server?.id || 'unknown',
         _serverType: ServerType.NAVIDROME,
@@ -425,7 +435,6 @@ const normalizeAlbum = (
             songCount: null,
         })),
         id: item.id,
-        imageId: item.coverArtId || item.id,
         imageUrl: null,
         isCompilation: item.compilation,
         lastPlayedAt: normalizePlayDate(item),
@@ -463,8 +472,6 @@ const normalizeAlbumArtist = (
     },
     server?: null | ServerListItem,
 ): AlbumArtist => {
-    // const imageUrl = getImageUrl({ url: item?.largeImageUrl?.replace(/\?size=\d+/, '') || null });
-
     let albumCount: number;
     let songCount: number;
 
@@ -482,13 +489,14 @@ const normalizeAlbumArtist = (
         songCount = item.songCount;
     }
 
-    const imageId = navidromeImageIdWithCacheBust(
+    const fallbackId = navidromeImageIdWithCacheBust(
         item.id,
         item.uploadedImage,
         item.updatedAt ?? item.externalInfoUpdatedAt,
     );
 
     return {
+        ...getArtwork(item, 'ar', fallbackId),
         _itemType: LibraryItem.ALBUM_ARTIST,
         _serverId: server?.id || 'unknown',
         _serverType: ServerType.NAVIDROME,
@@ -509,7 +517,6 @@ const normalizeAlbumArtist = (
             songCount: null,
         })),
         id: item.id,
-        imageId,
         imageUrl: null,
         lastPlayedAt: normalizePlayDate(item),
         mbz: item.mbzArtistId || null,

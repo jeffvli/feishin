@@ -9,6 +9,7 @@ import { Link } from 'react-router';
 import styles from './library-header.module.css';
 
 import { getItemImageUrl, ItemImage } from '/@/renderer/components/item-image/item-image';
+import { ArtistImage } from '/@/renderer/features/artists/components/stacked-covers';
 import { useIsPlayerFetching } from '/@/renderer/features/player/context/player-context';
 import {
     PlayLastTextButton,
@@ -31,21 +32,23 @@ import { BaseImage } from '/@/shared/components/image/image';
 import { Rating } from '/@/shared/components/rating/rating';
 import { Spinner } from '/@/shared/components/spinner/spinner';
 import { Text } from '/@/shared/components/text/text';
-import { ExplicitStatus, LibraryItem } from '/@/shared/types/domain-types';
+import { Album, AlbumArtist, ExplicitStatus, LibraryItem } from '/@/shared/types/domain-types';
 import { Play } from '/@/shared/types/types';
 
 interface LibraryHeaderProps {
+    albums?: Album[];
+    artist?: AlbumArtist | null;
     children?: ReactNode;
     compact?: boolean;
     containerClassName?: string;
     imageOverlay?: ReactNode;
-    imagePlaceholderUrl?: null | string;
     imageUrl?: null | string;
     item: {
         blurHash?: null | string;
         children?: ReactNode;
         dominantColor?: null | string;
         explicitStatus?: ExplicitStatus | null;
+        id?: null | string;
         imageId?: null | string;
         imageUrl?: null | string;
         route: string;
@@ -61,6 +64,8 @@ interface LibraryHeaderProps {
 export const LibraryHeader = forwardRef(
     (
         {
+            albums,
+            artist,
             children,
             compact,
             containerClassName,
@@ -74,7 +79,7 @@ export const LibraryHeader = forwardRef(
         ref: Ref<HTMLDivElement>,
     ) => {
         const { t } = useTranslation();
-        const { blurExplicitImages } = useGeneralSettings();
+        const { artistCoverStackEnabled, blurExplicitImages } = useGeneralSettings();
 
         const itemTypeString = (): string => {
             switch (item.type) {
@@ -155,6 +160,45 @@ export const LibraryHeader = forwardRef(
             tabIndex: 0,
         };
 
+        const imageSectionContent = (
+            <>
+                {artistCoverStackEnabled && artist?.id ? (
+                    <ArtistImage
+                        albums={albums}
+                        artist={artist}
+                        className={styles.image}
+                        type="header"
+                    />
+                ) : (
+                    <ItemImage
+                        blurHash={item.blurHash}
+                        className={styles.image}
+                        containerClassName={styles.image}
+                        dominantColor={item.dominantColor}
+                        enableDebounce={false}
+                        enableViewport={false}
+                        explicitStatus={item.explicitStatus ?? null}
+                        fetchPriority="high"
+                        id={item.imageId}
+                        itemType={item.type as LibraryItem}
+                        src={imageUrl || ''}
+                        thumbHash={item.thumbHash}
+                        type="header"
+                    />
+                )}
+                {imageOverlay && (
+                    <div
+                        className={styles.imageOverlay}
+                        onClick={(e) => e.stopPropagation()}
+                        onKeyDown={(e) => e.stopPropagation()}
+                        role="presentation"
+                    >
+                        {imageOverlay}
+                    </div>
+                )}
+            </>
+        );
+
         return (
             <div
                 className={clsx(
@@ -173,59 +217,11 @@ export const LibraryHeader = forwardRef(
                         onFileSelected={(file) => void onImageFileDrop(file)}
                         {...imageSectionSharedProps}
                     >
-                        <ItemImage
-                            blurHash={item.blurHash}
-                            className={styles.image}
-                            containerClassName={styles.image}
-                            dominantColor={item.dominantColor}
-                            enableDebounce={false}
-                            enableViewport={false}
-                            explicitStatus={item.explicitStatus ?? null}
-                            fetchPriority="high"
-                            id={item.imageId}
-                            itemType={item.type as LibraryItem}
-                            src={imageUrl || ''}
-                            thumbHash={item.thumbHash}
-                            type="header"
-                        />
-                        {imageOverlay && (
-                            <div
-                                className={styles.imageOverlay}
-                                onClick={(e) => e.stopPropagation()}
-                                onKeyDown={(e) => e.stopPropagation()}
-                                role="presentation"
-                            >
-                                {imageOverlay}
-                            </div>
-                        )}
+                        {imageSectionContent}
                     </DragDropZone>
                 ) : (
                     <div className={styles.imageSection} {...imageSectionSharedProps}>
-                        <ItemImage
-                            blurHash={item.blurHash}
-                            className={styles.image}
-                            containerClassName={styles.image}
-                            dominantColor={item.dominantColor}
-                            enableDebounce={false}
-                            enableViewport={false}
-                            explicitStatus={item.explicitStatus ?? null}
-                            fetchPriority="high"
-                            id={item.imageId}
-                            itemType={item.type as LibraryItem}
-                            src={imageUrl || ''}
-                            thumbHash={item.thumbHash}
-                            type="header"
-                        />
-                        {imageOverlay && (
-                            <div
-                                className={styles.imageOverlay}
-                                onClick={(e) => e.stopPropagation()}
-                                onKeyDown={(e) => e.stopPropagation()}
-                                role="presentation"
-                            >
-                                {imageOverlay}
-                            </div>
-                        )}
+                        {imageSectionContent}
                     </div>
                 )}
                 {title && (

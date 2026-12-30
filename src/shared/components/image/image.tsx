@@ -12,7 +12,7 @@ import {
 } from 'react';
 
 import styles from './image.module.css';
-import { useNativeImage } from './use-native-image';
+import { type ImageRequestLoader, useNativeImage } from './use-native-image';
 
 import { AppIcon, Icon } from '/@/shared/components/icon/icon';
 import { Skeleton } from '/@/shared/components/skeleton/skeleton';
@@ -30,6 +30,7 @@ export interface ImageProps extends Omit<ImgHTMLAttributes<HTMLImageElement>, 's
     fetchPriority?: 'auto' | 'high' | 'low';
     hashUrl?: null | string;
     imageContainerProps?: Omit<ImageContainerProps, 'children'>;
+    imageLoader?: ImageRequestLoader;
     imageRequest?: ImageRequest;
     includeLoader?: boolean;
     includeUnloader?: boolean;
@@ -65,6 +66,7 @@ export function BaseImage({
     fetchPriority = 'low',
     hashUrl,
     imageContainerProps,
+    imageLoader,
     imageRequest,
     includeLoader = true,
     includeUnloader = true,
@@ -106,6 +108,7 @@ export function BaseImage({
     const nativeImage = useNativeImage({
         enabled: shouldLoadImage,
         fetchPriority,
+        imageLoader,
         onFetchError: src
             ? () => {
                   (onError as ((event: undefined) => void) | undefined)?.(undefined);

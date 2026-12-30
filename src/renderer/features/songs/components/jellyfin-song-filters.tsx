@@ -2,7 +2,6 @@ import { useQuery, useSuspenseQuery } from '@tanstack/react-query';
 import { useCallback, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { getItemImageUrl } from '/@/renderer/components/item-image/item-image';
 import { artistsQueries } from '/@/renderer/features/artists/api/artists-api';
 import { genresQueries } from '/@/renderer/features/genres/api/genres-api';
 import {
@@ -91,15 +90,9 @@ export const JellyfinSongFilters = ({
 
         return albumArtistListQuery?.data?.items?.map((artist) => ({
             albumCount: artist.albumCount,
-            blurHash: artist.blurHash,
-            imageUrl: getItemImageUrl({
-                id: artist.id,
-                itemType: LibraryItem.ARTIST,
-                type: 'table',
-            }),
+            artist,
             label: artist.name,
             songCount: artist.songCount,
-            thumbHash: artist.thumbHash,
             value: artist.id,
         }));
     }, [albumArtistListQuery.data?.items]);

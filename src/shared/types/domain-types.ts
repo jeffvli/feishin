@@ -187,6 +187,7 @@ export type Album = {
     explicitStatus: ExplicitStatus | null;
     gain: GainInfo | null;
     genres: Genre[];
+    hasCoverArt?: boolean;
     id: string;
     imageId: null | string;
     imageUrl: null | string;
@@ -231,6 +232,7 @@ export type AlbumArtist = {
     dominantColor: null | string;
     duration: null | number;
     genres: Genre[];
+    hasCoverArt?: boolean;
     id: string;
     imageId: null | string;
     imageUrl: null | string;
@@ -549,6 +551,7 @@ export interface AlbumListQuery extends AlbumListNavidromeQuery, BaseQuery<Album
     compilation?: boolean;
     favorite?: boolean;
     genreIds?: string[];
+    hasCoverArt?: boolean;
     limit?: number;
     maxYear?: number;
     minYear?: number;
@@ -884,7 +887,7 @@ export type AlbumArtistDetailArgs = BaseEndpointArgs & { query: AlbumArtistDetai
 
 export type AlbumArtistDetailQuery = { id: string };
 
-export type AlbumArtistDetailResponse = AlbumArtist | null;
+export type AlbumArtistDetailResponse = (AlbumArtist & { albums?: Album[] }) | null;
 
 export type AlbumArtistInfoArgs = BaseEndpointArgs & { query: AlbumArtistInfoQuery };
 

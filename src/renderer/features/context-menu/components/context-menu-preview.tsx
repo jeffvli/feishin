@@ -3,11 +3,12 @@ import { useTranslation } from 'react-i18next';
 import styles from './context-menu-preview.module.css';
 
 import { useItemImageUrl } from '/@/renderer/components/item-image/item-image';
-import { useImagePlaceholderPriority } from '/@/renderer/store';
+import { ArtistImage } from '/@/renderer/features/artists/components/stacked-covers';
+import { useImagePlaceholderPriority, useSettingsStore } from '/@/renderer/store';
 import { Icon } from '/@/shared/components/icon/icon';
 import { Text } from '/@/shared/components/text/text';
 import { useImageHashUrl } from '/@/shared/hooks/use-image-hash-url';
-import { LibraryItem } from '/@/shared/types/domain-types';
+import { AlbumArtist, LibraryItem } from '/@/shared/types/domain-types';
 
 interface ContextMenuPreviewProps {
     items: unknown[];
@@ -41,6 +42,7 @@ const getItemImage = (item: unknown): null | string => {
 
 export const ContextMenuPreview = ({ items, itemType }: ContextMenuPreviewProps) => {
     const { t } = useTranslation();
+    const stackEnabled = useSettingsStore((state) => state.general.artistCoverStackEnabled);
     const itemCount = items.length;
     const firstItem = items[0];
     const itemName = firstItem ? getItemName(firstItem) : 'Item';
@@ -53,13 +55,7 @@ export const ContextMenuPreview = ({ items, itemType }: ContextMenuPreviewProps)
         serverId: (firstItem as { _serverId?: string })?._serverId,
         type: 'table',
     });
-    const item = firstItem as
-        | undefined
-        | {
-              blurHash?: null | string;
-              dominantColor?: null | string;
-              thumbHash?: null | string;
-          };
+    const item = firstItem as AlbumArtist | undefined;
     const imagePlaceholderPriority = useImagePlaceholderPriority();
     const hashUrl = useImageHashUrl(
         item?.thumbHash,
@@ -67,6 +63,8 @@ export const ContextMenuPreview = ({ items, itemType }: ContextMenuPreviewProps)
         item?.dominantColor,
         imagePlaceholderPriority,
     );
+
+    const isArtist = itemType === LibraryItem.ALBUM_ARTIST || itemType === LibraryItem.ARTIST;
 
     if (itemCount === 0) {
         return null;
@@ -77,7 +75,12 @@ export const ContextMenuPreview = ({ items, itemType }: ContextMenuPreviewProps)
             <div className={styles.divider} />
             <div className={styles.preview}>
                 <div className={styles.content}>
-                    {itemImage || hashUrl ? (
+                    {!isMultiple && stackEnabled && isArtist && item?.id ? (
+                        <div className={styles.imageContainer}>
+                            <ArtistImage artist={item} className={styles.image} type="table" />
+                            <div className={styles.imageOverlay} />
+                        </div>
+                    ) : itemImage || hashUrl ? (
                         <div
                             className={styles.imageContainer}
                             style={

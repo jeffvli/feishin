@@ -603,6 +603,7 @@ const albumListParameters = paginationParameters.merge(
         Filters: z.string().optional(),
         GenreIds: z.string().optional(),
         Genres: z.string().optional(),
+        ImageTypes: z.literal('Primary').optional(),
         IncludeItemTypes: z.literal('MusicAlbum'),
         IsFavorite: z.boolean().optional(),
         SearchTerm: z.string().optional(),

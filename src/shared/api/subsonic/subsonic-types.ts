@@ -226,7 +226,7 @@ const album = z.object({
     artistId: id,
     artists: z.array(simpleArtist),
     contributors: z.array(contributor).optional(),
-    coverArt: z.string(),
+    coverArt: z.string().optional(),
     created: z.string(),
     discTitles: z
         .array(
@@ -246,6 +246,7 @@ const album = z.object({
     isVideo: z.boolean(),
     name: z.string(),
     parent: z.string(),
+    playCount: z.number().optional(),
     recordLabels: z.array(recordLabel).optional(),
     releaseDate: z.object({ day: z.number(), month: z.number(), year: z.number() }).optional(),
     releaseTypes: z.array(z.string()).optional(),
@@ -276,7 +277,7 @@ const albumList = z.array(album.omit({ song: true }));
 
 const albumArtist = z.object({
     album: z.array(album).optional(),
-    albumCount: z.string(),
+    albumCount: z.number().or(z.string()).optional(),
     artistImageUrl: z.string().optional(),
     coverArt: z.string().optional(),
     id,
