@@ -575,7 +575,7 @@ export const PlaylistQueryBuilder = forwardRef(
                                                 handleSortFieldChange(index, value || '')
                                             }
                                             searchable
-                                            value={entry.field}
+                                            value={entry.field.toLowerCase()}
                                             width={200}
                                         />
                                         <Select
