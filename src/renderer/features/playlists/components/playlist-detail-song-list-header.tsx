@@ -217,12 +217,7 @@ export const PlaylistDetailSongListHeader = ({
                 >
                     <Stack gap="md" w="100%">
                         {playlistDescription ? (
-                            <Spoiler
-                                hideLabel={<></>}
-                                maxHeight={16}
-                                showLabel={<></>}
-                                style={{ marginBottom: 0 }}
-                            >
+                            <Spoiler>
                                 <Text
                                     isMuted
                                     size="sm"
