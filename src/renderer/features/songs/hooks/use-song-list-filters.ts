@@ -150,8 +150,25 @@ export const useSongListFilters = (listKey?: ItemListKey) => {
                             prev,
                             FILTER_KEYS.SONG._CUSTOM,
                         );
-                        let newValue =
-                            typeof value === 'function' ? value(currentCustom ?? null) : value;
+                        // A plain object is a partial update, e.g. one tag filter
+                        // changing. Merge it into the existing custom filters so
+                        // other tag filters stay applied, matching the album list.
+                        // Entries set to null or undefined remove that filter.
+                        // An updater function receives the current filters and
+                        // returns the complete replacement, as before.
+                        let newValue: null | Record<string, any>;
+                        if (typeof value === 'function') {
+                            newValue = value(currentCustom ?? null);
+                        } else if (value === null) {
+                            newValue = null;
+                        } else {
+                            newValue = Object.fromEntries(
+                                Object.entries({ ...currentCustom, ...value }).filter(
+                                    ([, entryValue]) =>
+                                        entryValue !== null && entryValue !== undefined,
+                                ),
+                            );
+                        }
                         // Convert empty objects to null to clear them from URL
                         if (
                             newValue &&
