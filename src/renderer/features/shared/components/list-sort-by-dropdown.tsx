@@ -50,7 +50,7 @@ export const ListSortByDropdown = ({
     };
 
     return (
-        <DropdownMenu disabled={disabled} position="bottom-start">
+        <DropdownMenu disabled={disabled} middlewares={{ size: true }} position="bottom-start">
             <DropdownMenu.Target>
                 {target ? (
                     target
@@ -60,7 +60,7 @@ export const ListSortByDropdown = ({
                     </Button>
                 )}
             </DropdownMenu.Target>
-            <DropdownMenu.Dropdown>
+            <DropdownMenu.Dropdown style={{ overflowY: 'auto' }}>
                 {FILTERS[itemType][server.type].map((f) => (
                     <DropdownMenu.Item
                         isSelected={f.value === sortBy}
@@ -104,7 +104,7 @@ export const ListSortByDropdownControlled = ({
     };
 
     return (
-        <DropdownMenu disabled={disabled} position="bottom-start">
+        <DropdownMenu disabled={disabled} middlewares={{ size: true }} position="bottom-start">
             <DropdownMenu.Target>
                 {target ? (
                     target
@@ -114,7 +114,7 @@ export const ListSortByDropdownControlled = ({
                     </Button>
                 )}
             </DropdownMenu.Target>
-            <DropdownMenu.Dropdown>
+            <DropdownMenu.Dropdown style={{ overflowY: 'auto' }}>
                 {availableFilters.map((f) => (
                     <DropdownMenu.Item
                         isSelected={f.value === sortBy}
