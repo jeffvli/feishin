@@ -40,7 +40,7 @@ export function WebPlayer() {
     const { num, player1, player2, status } = usePlayerData();
     const repeat = usePlayerRepeat();
     const repeatOneProgressRef = useRef({ player1: 0, player2: 0 });
-    const { mediaAutoNext, mediaPause, setTimestamp } = usePlayerActions();
+    const { mediaAutoNext, mediaPause, mediaSeekToTimestamp, setTimestamp } = usePlayerActions();
     const playback = useMpvSettings();
     const { webAudio } = useWebAudio();
 
@@ -50,6 +50,7 @@ export function WebPlayer() {
     const { audioFadeOnStatusChange, preservePitch, transcode } = usePlaybackSettings();
 
     const pendingLocalSeekRef = useRef(-1);
+    const pendingRestore = useRef<null | { id: string; position: number }>(null);
 
     const [localPlayerStatus, setLocalPlayerStatus] = useState<PlayerStatus>(() => {
         if (playerHandoff.pendingLocalSeek > 0) {
@@ -302,6 +303,7 @@ export function WebPlayer() {
     usePlayerEvents(
         {
             onCurrentSongChange: () => {
+                pendingRestore.current = null;
                 setIsTransitioning(false);
             },
             onPlayerQueueChange: () => {
@@ -310,6 +312,7 @@ export function WebPlayer() {
                 }
             },
             onPlayerSeekToTimestamp: (properties) => {
+                pendingRestore.current = null;
                 setIsTransitioning(false);
 
                 const timestamp = properties.timestamp;
@@ -385,6 +388,10 @@ export function WebPlayer() {
             },
             onQueueCleared: () => {
                 player.mediaStop();
+            },
+            onQueueRestored: ({ position }) => {
+                const id = usePlayerStoreBase.getState().getCurrentSong()?._uniqueId;
+                pendingRestore.current = id ? { id, position } : null;
             },
         },
         [volume, num, isTransitioning, transitionType, audioFadeOnStatusChange],
@@ -529,6 +536,22 @@ export function WebPlayer() {
     const player1Url = useSongUrl(player1, num === 1, transcode);
     const player2Url = useSongUrl(player2, num === 2, transcode);
 
+    // setQueue selects player 1. Its silent placeholder can become ready before the stream URL.
+    const applyQueueRestore = useCallback(() => {
+        const pending = pendingRestore.current;
+        if (!pending || pending.id !== player1?._uniqueId || num !== 1 || !player1Url) return;
+
+        const audio = playerRef.current?.player1()?.ref?.getInternalPlayer();
+        if (!audio || audio.currentSrc !== new URL(player1Url, document.baseURI).href) return;
+        if (audio.readyState < HTMLMediaElement.HAVE_METADATA) return;
+
+        pendingRestore.current = null;
+        mediaSeekToTimestamp(pending.position);
+    }, [mediaSeekToTimestamp, num, player1?._uniqueId, player1Url]);
+
+    // Restoring the same URL again may not fire another ready event.
+    useEffect(applyQueueRestore, [applyQueueRestore]);
+
     const applyPendingSeekIfNeeded = useCallback(
         (reactPlayer: ReactPlayer, activeSlot: 1 | 2) => {
             if (pendingLocalSeekRef.current <= 0) return;
@@ -547,6 +570,7 @@ export function WebPlayer() {
     const handlePlayer1Start = useCallback(
         async (reactPlayer: ReactPlayer) => {
             applyPendingSeekIfNeeded(reactPlayer, 1);
+            applyQueueRestore();
             if (!webAudio || player1Source) return;
             if (player1Url) {
                 // This should fire once, only if the source is real (meaning we
@@ -564,7 +588,7 @@ export function WebPlayer() {
                 setPlayer1Source(source);
             }
         },
-        [applyPendingSeekIfNeeded, player1Source, player1Url, webAudio],
+        [applyPendingSeekIfNeeded, applyQueueRestore, player1Source, player1Url, webAudio],
     );
 
     const handlePlayer2Start = useCallback(

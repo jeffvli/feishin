@@ -146,7 +146,7 @@ export const AudioPlayers = () => {
             <RemoteRadioPushHook />
             <RemoteSettingsPushHook />
             <AutoDJHook />
-            <QueueRestoreTimestampHook />
+            {playbackType !== PlayerType.WEB && <QueueRestoreTimestampHook />}
             <InitialTimestampRestoreHook />
             <ResumePositionHook />
             <UpdateCurrentSongHook />
