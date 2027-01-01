@@ -412,6 +412,8 @@
             "success": "Radio station updated successfully"
         },
         "deletePlaylist": {
+            "confirm_multiple": "Delete {{count}} $t(entity.playlist, {\"count\": 2}): {{names}}?",
+            "confirm_single": "Delete {{name}}?",
             "input_confirm": "Type the name of the $t(entity.playlist, {\"count\": 1}) to confirm",
             "success": "$t(entity.playlist, {\"count\": 1}) deleted successfully",
             "title": "Delete $t(entity.playlist, {\"count\": 1})"

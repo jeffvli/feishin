@@ -53,15 +53,24 @@ export const DeletePlaylistAction = ({ disabled, items }: DeletePlaylistActionPr
     const openDeletePlaylistModal = useCallback(() => {
         if (items.length === 0) return;
 
+        const confirmMessage =
+            items.length === 1
+                ? t('form.deletePlaylist.confirm_single', { name: items[0].name })
+                : t('form.deletePlaylist.confirm_multiple', {
+                      count: items.length,
+                      names: items.map((playlist) => playlist.name).join(', '),
+                  });
+
         openModal({
             children: (
                 <ConfirmModal onConfirm={handleDeletePlaylist}>
+                    <Text>{confirmMessage}</Text>
                     <Text>{t('common.areYouSure')}</Text>
                 </ConfirmModal>
             ),
             title: t('form.deletePlaylist.title'),
         });
-    }, [handleDeletePlaylist, items.length, t]);
+    }, [handleDeletePlaylist, items, t]);
 
     if (items.length === 0) return null;
 
