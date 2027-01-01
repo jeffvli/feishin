@@ -126,7 +126,7 @@ export default defineConfig({
                     },
                 ],
                 short_name: 'Feishin',
-                start_url: '/',
+                start_url: '../',
                 theme_color: '#1E003D',
             },
             manifestFilename: 'assets/manifest.webmanifest',
