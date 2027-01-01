@@ -338,6 +338,26 @@ export const sortSongList = (songs: Song[], sortBy: SongListSort, sortOrder: Sor
     return results;
 };
 
+// Order tracks by disc and track number within each album, keeping the order in which albums first appear
+const sortSongsWithinAlbums = (songs: Song[]): Song[] => {
+    const songsByAlbum = new Map<string, Song[]>();
+
+    for (const song of songs) {
+        const albumId = song.albumId ?? '';
+        if (!songsByAlbum.has(albumId)) {
+            songsByAlbum.set(albumId, []);
+        }
+        songsByAlbum.get(albumId)!.push(song);
+    }
+
+    const result: Song[] = [];
+    for (const albumSongs of songsByAlbum.values()) {
+        result.push(...orderBy(albumSongs, ['discNumber', 'trackNumber'], ['asc', 'asc']));
+    }
+
+    return result;
+};
+
 export const sortSongsByFetchedOrder = (
     songs: Song[],
     fetchedIds: string[],
@@ -392,6 +412,8 @@ export const sortSongsByFetchedOrder = (
     // Skip sorting for ALBUM_ARTIST as songs are already sorted by the API
     for (const [fetchedId, groupSongs] of songsByFetchedId.entries()) {
         if (itemType === LibraryItem.ALBUM_ARTIST) {
+            // Keep the album order returned by the API, but order tracks within each album
+            songsByFetchedId.set(fetchedId, sortSongsWithinAlbums(groupSongs));
             continue;
         }
         const sortedGroup = orderBy(groupSongs, ['discNumber', 'trackNumber'], ['asc', 'asc']);
@@ -413,7 +435,7 @@ export const sortSongsByFetchedOrder = (
     if (unmatchedSongs.length > 0) {
         // Skip sorting for ALBUM_ARTIST as songs are already sorted by the API
         if (itemType === LibraryItem.ALBUM_ARTIST) {
-            result.push(...unmatchedSongs);
+            result.push(...sortSongsWithinAlbums(unmatchedSongs));
         } else {
             const sortedUnmatched = orderBy(
                 unmatchedSongs,
