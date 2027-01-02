@@ -141,23 +141,6 @@ let expectedGroupMemberCount = -1;
 let topologyRefreshAttempt = 0;
 let pendingTopologyRefreshTimeout: NodeJS.Timeout | null = null;
 
-cleanupTempFiles();
-
-function cleanupTempFiles() {
-    servedTempFiles.clear();
-    try {
-        const tmpDir = os.tmpdir();
-        const files = readdirSync(tmpDir);
-        for (const file of files) {
-            if (file.startsWith('dlna-speed-') && file.endsWith('.mp3')) {
-                unlinkSync(path.join(tmpDir, file));
-            }
-        }
-    } catch (err) {
-        dlnaLog('Failed to cleanup temp files', err);
-    }
-}
-
 function getLanIp(): null | string {
     const interfaces = os.networkInterfaces();
     for (const name of Object.keys(interfaces)) {
@@ -233,6 +216,23 @@ const dlnaLog = (action: string, err?: unknown) => {
     const message = `[DLNA] ${action}`;
     log.info(message, err);
 };
+
+function cleanupTempFiles() {
+    servedTempFiles.clear();
+    try {
+        const tmpDir = os.tmpdir();
+        const files = readdirSync(tmpDir);
+        for (const file of files) {
+            if (file.startsWith('dlna-speed-') && file.endsWith('.mp3')) {
+                unlinkSync(path.join(tmpDir, file));
+            }
+        }
+    } catch (err) {
+        dlnaLog('Failed to cleanup temp files', err);
+    }
+}
+
+cleanupTempFiles();
 
 export interface SpeakerProperties {
     bass: number;
